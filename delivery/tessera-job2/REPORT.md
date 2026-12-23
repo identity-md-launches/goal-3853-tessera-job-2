@@ -1,110 +1,93 @@
-# Tessera Job 2: canonical records and shared contracts
+# Tessera Job 2 canonical records and shared contracts
 
-| | |
-| --- | --- |
-| Base | `2e87b436c46d780364841a7261c42e361f0fc5f6` (upstream `main`) |
-| Branch | `feature/job2-canonical-records`, one commit, not pushed or merged |
-| Commit | `24b3dd5a439fd730bed617b4cd5f138f384f838c` |
-| Tree | `c1a76ec18970372a4d6f602d72447ee4b8f4b61c` |
+| Revision | Commit | Tree |
+| --- | --- | --- |
+| Upstream main | `2e87b436c46d780364841a7261c42e361f0fc5f6` | `e60a45607d52f56b6b6e0bbf8a5c8a4202023dec` |
+| `feature/job2-canonical-records` | `ad597a24360e538ec80025b99ed380bad31351ea` | `b2967f8e1e856ea3a14bdae1a743919b73dd9ae9` |
 
-The commit adds 96 files and changes no existing file or dependency. This
-delivery folder is not part of the commit.
+One local commit directly on the pinned [Tessera](https://github.com/khaed1/Tessera)
+base contains the complete Job 2 delta. No push or merge was made. All 98
+feature files are additions. Delivery material stays outside the feature tree.
 
 ## Review
 
-From a clone of the repository that has the base commit, with this folder at
-`<delivery>`:
+With the delivery directory available as `$delivery`, run these commands in a
+clone containing the base commit and no existing feature branch.
 
 ```sh
-(cd <delivery> && sha256sum -c SHA256SUMS)
-git fetch <delivery>/job2.bundle feature/job2-canonical-records:feature/job2-canonical-records
+(cd "$delivery" && sha256sum -c SHA256SUMS)
+git bundle verify "$delivery/job2.bundle"
+git fetch "$delivery/job2.bundle" feature/job2-canonical-records:feature/job2-canonical-records
 git switch feature/job2-canonical-records
+git diff --stat HEAD^ HEAD
 TESSERA_STRICT_RUNTIME=1 npm run check
 ```
 
-Alternatively, apply `0001-feat-add-canonical-records-and-shared-contracts.patch` to the base with `git am`. It gives the same
-tree under a different commit id.
+Alternatively, on the pinned base apply
+`git am --whitespace=error "$delivery/0001-feat-add-canonical-records-and-shared-contracts.patch"`.
+The patch omits the signature footer. Compare `git rev-parse HEAD^{tree}` with
+the feature tree above. Commit metadata may differ after applying the patch.
 
-## What it adds
+## Contract changes
 
-- Records and schemas for Model, Model Version, Artifact and Source.
-- `validate*`/`parse*` pairs for each, for any record, and for a record set.
-- `decodeRecordJson`, which rejects repeated property names.
-- `projectArtifactReference` and `validateVerificationResultFor`, the links to Job 1.
+Start with the [field guide](../../docs/contracts/records.md). Job 2 v1 is an
+unreleased review candidate. Its types, schemas, fixtures and examples changed
+together. Published schemas remain fixed. Semantic changes after publication
+require a new schema version and explicit conversion.
 
-Start with [docs/contracts/records.md](../../docs/contracts/records.md): fields,
-identity rules and compatibility policy.
-
-## Decisions to review
-
-1. **One scope per artifact record.** `scope` and `byteLength` apply to all its
-   fingerprints, so each projects exactly to a Job 1 Artifact Reference.
-2. **One fingerprint per algorithm.** Two digests under one algorithm would leave
-   the artifact ambiguous. Competing claims go in separate revisions.
-3. **At least one fingerprint is required**, reading "one or more" in §5.6
-   literally. An artifact known only by description cannot be recorded in v1.
-4. **A version must name its model.** §5.5 also allows an explicitly unresolved
-   model. The brief did not ask for that, so v1 does not have it.
-5. **Record sets are self-contained.** A partial export with outside references
-   is rejected.
-6. **Competing revisions are kept.** Two revisions may follow the same one and no
-   current revision is chosen. Two unlinked first revisions of one subject are
-   rejected as a duplicate id.
-7. **Results need a known length.** If the record's
-   `byteLength` is `null`, no Verification Result matches it.
-8. **Accepting a result is not a match.** It shows that the finding is about the
-   record. The outcome may still be a mismatch or an error.
-9. **Shared definitions are referenced, not copied.** The new schemas use
-   `record-common.v1` and Job 1's `artifact-reference.v1`. Other validators
-   must register both by `$id`.
-10. **Ajv error formatting is repeated** in a small private function, because
-    Job 1 does not export its own and its file was not to change.
+- Canonical data contracts §5.5 requires a model ID or an explicit unresolved
+  state. A single required `modelId` accepts either a typed ID or `"unresolved"`.
+  Resolved revisions of one version must agree. A later revision may resolve a
+  pending version. Labels never resolve references.
+- Sections 5.4 and 12.4 and logical data model §4.1 require separate, typed
+  claims. Each membership and derived-from edge names its target, source and
+  assertion status. Different sources can disagree. One source has one status
+  per relationship and target per revision. All statuses participate in cycle
+  detection across the supplied revisions. No inference uses equal bytes.
+- Section 5.6 requires one or more fingerprints. A derived object requires
+  explicit parents. Reconstructed objects can lack known inputs. Original and
+  unknown objects have empty parent lists. Optional limitations, conflicts
+  and source-scoped acquisition references preserve context. Disclosure is a
+  required descriptive classification and grants no permission.
+- Set validation resolves all subject references locally, including sources.
+  Acquisition IDs remain external. No occurrence or policy service is included.
+  Revisions may fork. Callers bound input sizes and enforce immutability across
+  separate submissions.
+- The Job 1 files are unchanged. IDs remain opaque and byte counts exact.
+  `decodeRecordJson` rejects duplicate keys. Projection requires a known length
+  and an exact algorithm. A validated result can still report a mismatch.
 
 ## Checks
 
-Node.js 24.21.0, npm 11.19.0, Linux x64, 2026-12-23. Local runs, not hosted CI.
+Node 24.21.0 and npm 11.19.0, using only the vendored packages. Each strict
+check includes an offline clean install with scripts disabled, type checking,
+a clean build and network-guarded tests.
 
 | Check | Result |
 | --- | --- |
-| `TESSERA_STRICT_RUNTIME=1 npm run check` on the feature commit | exit 0; 413 passed, 0 failed, 0 skipped |
-| Same command on the untouched base | exit 0; 270 passed |
-| Base test names compared with the feature run | all present |
-| 21 deliberate faults in built code and schemas, new tests only | all caught, one only after a test was strengthened |
-| Bundle and patch applied to fresh clones | both give the tree above |
+| Pinned Job 1 base | 270 passed |
+| Feature and managed source, each | 422 passed, 0 failed, 0 skipped, 0 todo |
+| TAP test names with multiplicity | All 270 retained and 152 additional |
+| Bundle verification and fresh fetch | Exact feature commit and tree |
+| Patch check and fresh application with whitespace errors fatal | Exact feature tree |
+| Managed tree excluding delivery | Exact feature tree |
+| Full tracked tar including delivery | 7280640 bytes, below 8,388,608 |
 
-The check command includes the offline install, type check and build. The fault
-missed at first removed the rule against one identifier naming two kinds, where
-another rule still rejected the fixture. A test now pins that finding's own
-message, and rerunning that fault against it fails as it should.
+npm initially rejected a nested install with `EALLOWSCRIPTS`. Checks used an
+isolated scratch launcher that unset the inherited `npm_config_allow_scripts`
+option before invoking the pinned npm. The install retained `--ignore-scripts`.
+No project configuration changed. An intermediate run identified stale guide
+fields. Another run caught an incorrect expected index for the reversed
+ambiguous-model test. Both were corrected before the final runs.
 
-## Open issues
+## File inventory
 
-- Decisions 3 and 4 exclude cases the architecture describes. Allowing them
-  needs a new `schemaVersion`, so settle them before v1 records are published.
-- Times, reasons for a change, derivation, epistemic status, disclosure
-  classification and manifests are left to later contracts.
-- A validator cannot tell that a published revision was edited in place unless
-  it is given both copies. That belongs to the persistence job.
-- Validators do not limit input size. Callers handling untrusted input must.
+- `src/contracts/canonical/` contains the index, records, record-set, integrity
+  and JSON modules.
+- `schemas/` adds v1 model, model-version, artifact, source and shared record definitions.
+- `fixtures/canonical/` contains the fixture guide and 81 JSON examples.
+- `test/` adds canonical records, relationships, compatibility and conformance
+  suites plus `support/canonical/index.mjs`.
+- `docs/contracts/records.md` documents the wire format and compatibility rules.
 
-## Changed files
-
-All added.
-
-- `docs/contracts/records.md`
-- `fixtures/canonical/README.md`
-- `schemas/artifact-record.v1.schema.json`
-- `schemas/model-record.v1.schema.json`
-- `schemas/model-version-record.v1.schema.json`
-- `schemas/record-common.v1.schema.json`
-- `schemas/source-record.v1.schema.json`
-- `src/contracts/canonical/index.ts`
-- `src/contracts/canonical/integrity.ts`
-- `src/contracts/canonical/json.ts`
-- `src/contracts/canonical/record-set.ts`
-- `src/contracts/canonical/records.ts`
-- `test/canonical-compat.test.mjs`
-- `test/canonical-records.test.mjs`
-- `test/canonical-relationships.test.mjs`
-- `test/support/canonical/index.mjs`
-- `fixtures/canonical/`: 80 JSON fixtures
+Use `git diff --name-only HEAD^ HEAD` on the feature branch for the exact list.

@@ -5,7 +5,7 @@ Four records and their relationships, for later Tessera jobs to build on:
 | Record | Identifies | Schema |
 | --- | --- | --- |
 | Model | a continuing model lineage | [model-record](../../schemas/model-record.v1.schema.json) |
-| Model Version | one version of one model | [model-version-record](../../schemas/model-version-record.v1.schema.json) |
+| Model Version | one version, possibly awaiting model resolution | [model-version-record](../../schemas/model-version-record.v1.schema.json) |
 | Artifact | one specific digital object | [artifact-record](../../schemas/artifact-record.v1.schema.json) |
 | Source | an origin or channel of a claim | [source-record](../../schemas/source-record.v1.schema.json) |
 
@@ -20,8 +20,8 @@ admitted to an archive.
 
 ## Fields
 
-Every record is a closed object: an unknown field is an error. Optional fields
-are omitted when not supplied, never `null`. Omission asserts nothing. Text must
+Every record and nested reference is closed. Unknown fields are errors. Omit optional
+fields when absent. Only `byteLength` accepts `null`. Omission asserts nothing. Text must
 contain a non-whitespace character and is otherwise kept exactly.
 
 ### Shared fields
@@ -48,7 +48,7 @@ contain a non-whitespace character and is otherwise kept exactly.
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `modelVersionId` | yes | Stable subject identity. |
-| `modelId` | yes | The one model it belongs to. |
+| `modelId` | yes | A Model ID or the exact string `unresolved`. No second field, list, omission or null is allowed. |
 | `versionLabel` | no | The publisher's label. Not unique, even within one model. |
 
 ### ArtifactRecord
@@ -56,14 +56,33 @@ contain a non-whitespace character and is otherwise kept exactly.
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `artifactId` | yes | Stable subject identity, in Job 1's opaque form. |
-| `scope` | yes | The bytes that `fingerprints` and `byteLength` describe. `whole-file` as in Job 1. |
+| `scope` | yes | Job 1 scope shared by all fingerprints and the length. `whole-file` covers every original byte. Other nonblank scopes may lack verifier support. |
 | `fingerprints` | yes | One or more `{ algorithm, digest }` assertions under Job 1's rules, at most one per exact algorithm name. |
 | `byteLength` | yes | Nonnegative safe integer, or `null` when unknown. Zero is a known empty file. |
-| `modelVersionIds` | yes | Unique memberships. Empty when none is asserted. |
+| `memberships` | yes | Array of `{ modelVersionId, sourceId, status }` assertions. Empty when none are supplied. |
+| `derivation` | yes | `original`, `derived`, `reconstructed` or `unknown`. |
+| `derivedFrom` | yes | Array of `{ artifactId, sourceId, status }` assertions identifying parent artifacts. |
+| `disclosureClassification` | yes | Descriptive label for this record. One of `public`, `restricted`, `confidential`, `personal-sensitive`, `mixed` or `unknown`. No label grants access. |
+| `acquisitions` | no | Nonempty array of unique `{ sourceId, acquisitionId }` pairs. The acquisition ID is opaque nonblank text scoped to that source. |
+| `limitations` | no | Nonempty array of unique text notes, including unresolved identity questions. |
+| `conflicts` | no | Nonempty array of unique text notes describing competing evidence. |
 | `name` | no | Descriptive, such as a filename. |
 | `mediaType` | no | Lowercase `type/subtype` without parameters. |
 | `format` | no | Asserted file format, such as `safetensors`. |
 | `role` | no | `weights`, `tokenizer`, `configuration`, `adapter`, `code`, `documentation`, `dataset` or `other`. |
+
+Each array names its relationship type. For membership and derivation, each
+edge carries its own Source ID and a status of `asserted`, `observed`, `verified`,
+`disputed` or `inferred`. The status describes the claim. Even `verified`
+supplies no integrity finding. A source may give only one status per target in
+each array per revision. Separate sources may disagree about the same target.
+
+A derived artifact needs at least one distinct parent. A reconstruction may
+name zero or more known inputs. Original and unknown records require an empty
+parent list. A parent supplies no inherited metadata. Equal bytes and labels
+never create links. Use record-level `sources` for metadata such as a format
+assessment. Acquisition references preserve separate observations without
+implementing an occurrence workflow.
 
 ### SourceRecord
 
@@ -96,7 +115,9 @@ contain a non-whitespace character and is otherwise kept exactly.
 ## Record sets
 
 `validateRecordSet` takes an array in any order. It first validates each record,
-and checks relationships only if all of them pass. A set must be self-contained:
+and checks relationships only if all of them pass. All subject IDs must resolve
+in the set, including the source of every edge and acquisition. The `unresolved` marker makes no model reference.
+The acquisition ID itself is external and never dereferenced.
 
 | Finding | Cause |
 | --- | --- |
@@ -105,6 +126,8 @@ and checks relationships only if all of them pass. A set must be self-contained:
 | `wrong-kind` | The identifier belongs to another kind of record. |
 | `wrong-subject` | The predecessor is a revision of another subject. |
 | `predecessor-cycle` | Predecessors lead back to the same revision. |
+| `ambiguous-model` | Resolved revisions of a single version identify different models. A pending version may later resolve. |
+| `derivation-cycle` | An edge leads back to an ancestor in the combined graph across all supplied revisions and statuses. |
 
 References name a subject, not one of its revisions. Two revisions may follow
 the same predecessor: such disagreement is kept, and no revision is chosen as
@@ -142,10 +165,16 @@ a schema cannot express.
 
 ## Compatibility policy
 
+Job 2 v1 is an **unreleased review candidate**. This revision replaces the
+draft's bare `modelVersionIds` with attributed memberships and adds required
+artifact metadata. Rebuild draft records from evidence before publication.
+Readers never invent attribution or silently upgrade the draft. The following
+rules apply to published versions.
+
 - `schemaVersion` (exported as `RECORD_SCHEMA_VERSION`) is the format of a record.
   It is independent of its revision, of the model version it describes, and of
   other contracts' versions.
-- The v1 schemas are fixed. Adding, removing or redefining a field, an enum value
+- Published schemas are fixed. Adding, removing or redefining a field, an enum value
   or a rule needs a new `schemaVersion` and new schema files. Text and
   documentation fixes do not.
 - Readers reject versions, record types and fields they do not know. They never
@@ -155,12 +184,7 @@ a schema cannot express.
 - Job 1's contracts are unchanged. An Artifact Reference or Verification Result
   is not a canonical record, and v1 records reuse Job 1's v1 definitions.
 
-## Not in v1
-
-Times, actors and reasons for a change, derivation and other version or artifact
-lineage, epistemic status, disclosure classification, manifests, and versions
-whose model is unresolved. The architecture describes these; they need later
-contracts.
+Version-to-version lineage, manifests and change history remain outside this contract.
 
 ## Example
 
@@ -202,7 +226,16 @@ contracts.
       }
     ],
     "byteLength": 3,
-    "modelVersionIds": ["urn:tessera:model-version:c9f0f895-fb98-4b91-99f5-1fd0297e2333"],
+    "memberships": [
+      {
+        "modelVersionId": "urn:tessera:model-version:c9f0f895-fb98-4b91-99f5-1fd0297e2333",
+        "sourceId": "urn:tessera:source:5c0e6a0e-1f0b-4c55-9a3e-0d6a2f1b7c11",
+        "status": "asserted"
+      }
+    ],
+    "derivation": "unknown",
+    "derivedFrom": [],
+    "disclosureClassification": "restricted",
     "role": "configuration",
     "sources": [
       { "relation": "captured-from", "sourceId": "urn:tessera:source:5c0e6a0e-1f0b-4c55-9a3e-0d6a2f1b7c11" }

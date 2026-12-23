@@ -16,7 +16,7 @@ const RESULTS = "fixtures/references/results";
 /** The least record that asserts exactly what a Job 1 reference asserts. */
 const recordFor = ({ artifactId, scope, fingerprint, byteLength }) => ({
   schemaVersion: "1", recordType: "artifact", artifactId, revisionId: id("revision", 1), scope,
-  fingerprints: [fingerprint], byteLength, modelVersionIds: [],
+  fingerprints: [fingerprint], byteLength, memberships: [], derivation: "unknown", derivedFrom: [], disclosureClassification: "unknown",
 });
 const abc = recordFor(readJson(`${REFERENCES}/valid/sha256-abc.json`));
 const result = (name) => readJson(`${RESULTS}/valid/${name}.json`);

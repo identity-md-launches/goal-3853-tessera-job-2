@@ -54,7 +54,7 @@ const contracts = [
       "no-fingerprints.json": ["/fingerprints", "minItems"],
       "short-sha256.json": ["/fingerprints/0/digest", "minLength"],
       "repeated-algorithm.json": ["/fingerprints/1/algorithm", "consistency"],
-      "duplicate-membership.json": ["/modelVersionIds", "uniqueItems"],
+      "duplicate-membership.json": ["/memberships", "uniqueItems"],
       "uppercase-media-type.json": ["/mediaType", "pattern"],
     },
   },
@@ -201,7 +201,8 @@ test("references use the same canonical identifiers as subjects", () => {
     assertIssue(validateModelVersionRecord({ ...sample("model-version"), modelId: bad }), "/modelId", "pattern");
   }
   for (const bad of noncanonical("model-version")) {
-    assertIssue(validateArtifactRecord({ ...sample("artifact"), modelVersionIds: [bad] }), "/modelVersionIds/0", "pattern");
+    const membership = { modelVersionId: bad, status: "asserted", sourceId: id("source", 1) };
+    assertIssue(validateArtifactRecord({ ...sample("artifact"), memberships: [membership] }), "/memberships/0/modelVersionId", "pattern");
   }
   for (const bad of noncanonical("source")) {
     assertIssue(validateModelRecord({ ...sample("model"), sources: [{ relation: "asserted-by", sourceId: bad }] }),
@@ -228,6 +229,7 @@ test("every published enum value is accepted exactly, and no variant is", () => 
   const { properties: source } = readSchema("source-record");
   const relations = readSchema("record-common").$defs.sources.items.properties.relation.enum;
   const cases = [
+    [artifact.disclosureClassification.enum, (disclosureClassification) => validateArtifactRecord({ ...sample("artifact"), disclosureClassification })],
     [artifact.role.enum, (role) => validateArtifactRecord({ ...sample("artifact"), role })],
     [source.sourceType.enum, (sourceType) => validateSourceRecord({ ...sample("source"), sourceType })],
     [relations, (relation) => validateModelRecord({ ...sample("model"), sources: [{ relation, sourceId: id("source", 1) }] })],
@@ -370,12 +372,34 @@ test("public declarations narrow valid records and discriminate by recordType", 
       if (result.valid) {
         const record = result.value;
         if (record.recordType === "artifact") {
+          const membership: typeof record.memberships[number] = {
+            modelVersionId: "urn:tessera:model-version:example", sourceId: "urn:tessera:source:example", status: "disputed",
+          };
+          // @ts-expect-error Attribution is mandatory.
+          const bare: typeof membership = { modelVersionId: membership.modelVersionId, status: "asserted" };
+          // @ts-expect-error Status is closed.
+          const unsupported: typeof membership = { ...membership, status: "trusted" };
+          if (record.derivation === "derived") {
+            const parent: string = record.derivedFrom[0].artifactId;
+            const status: typeof membership.status = record.derivedFrom[0].status;
+          }
+          // @ts-expect-error Derived artifacts need a parent.
+          const orphan: typeof record = { ...record, derivation: "derived", derivedFrom: [] };
+          // @ts-expect-error A fingerprint is mandatory.
+          const empty: typeof record = { ...record, fingerprints: [] };
           const length: number | null = record.byteLength;
           // @ts-expect-error Unknown length must be handled.
           const known: number = record.byteLength;
         }
         if (record.recordType === "model-version") {
-          const parentModel: ModelId = record.modelId;
+          // @ts-expect-error Handle explicitly unresolved versions first.
+          const unchecked: ModelId = record.modelId;
+          if (record.modelId !== "unresolved") {
+            const parentModel: ModelId = record.modelId;
+          }
+          const pending: typeof record = { ...record, modelId: "unresolved" };
+          // @ts-expect-error Only the exact sentinel is allowed.
+          const unknown: typeof record = { ...record, modelId: "unknown" };
           // @ts-expect-error A version identifier is not a model identifier.
           const wrong: ModelId = record.modelVersionId;
         }

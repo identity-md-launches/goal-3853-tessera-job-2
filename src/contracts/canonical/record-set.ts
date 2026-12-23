@@ -35,6 +35,36 @@ function cycleMembers(revisions: ReadonlyMap<string, CanonicalRecord>): Set<stri
   return members;
 }
 
+interface Parent {
+  id: string;
+  path: string;
+}
+
+// Traverse the union across revisions. An edge to an active ancestor closes
+// a cycle. Use explicit frames so long derivation chains cannot overflow.
+function checkDerivation(graph: Map<string, Parent[]>, errors: ValidationIssue[]): void {
+  const visited = new Set<string>();
+  const active = new Set<string>();
+  for (const start of graph.keys()) {
+    if (visited.has(start)) continue;
+    const stack = [{ id: start, next: 0 }];
+    while (stack.length) {
+      const frame = stack[stack.length - 1];
+      active.add(frame.id);
+      visited.add(frame.id);
+      const edge = graph.get(frame.id)?.[frame.next++];
+      if (!edge) {
+        active.delete(frame.id);
+        stack.pop();
+      } else if (active.has(edge.id)) {
+        errors.push(ruleIssue(edge.path, "derivation-cycle", "must not close a derivation cycle", { id: edge.id }));
+      } else if (!visited.has(edge.id)) {
+        stack.push({ id: edge.id, next: 0 });
+      }
+    }
+  }
+}
+
 /**
  * Validate a self-contained array of records, in any order. It may hold several
  * revisions of one subject. Issue paths start with the record's array index.
@@ -59,6 +89,8 @@ export function validateRecordSet(value: unknown): ValidationResult<CanonicalRec
 
   const revisions = new Map<string, CanonicalRecord>();
   const subjects = new Map<string, RecordType>();
+  const resolvedModels = new Map<string, string>();
+  const graph = new Map<string, Parent[]>();
   const firstRevisions = new Set<string>();
   records.forEach((record, index) => {
     if (revisions.has(record.revisionId)) {
@@ -86,15 +118,35 @@ export function validateRecordSet(value: unknown): ValidationResult<CanonicalRec
       errors.push(ruleIssue(`/${index}/artifactId`, "duplicate-id", "already identifies a revision", { id: record.artifactId }));
     }
     function refer(field: string, id: string, expected: RecordType) {
-      const actual = subjects.get(id);
+      const actual = subjects.get(id) ?? (revisions.has(id) ? "revision" : undefined);
       if (actual === expected) return;
       errors.push(actual === undefined
         ? ruleIssue(`/${index}/${field}`, "dangling-reference", `must identify a ${expected} in the set`, { id })
         : ruleIssue(`/${index}/${field}`, "wrong-kind", `must identify a ${expected}, not a ${actual}`, { id }));
     }
-    if (record.recordType === "model-version") refer("modelId", record.modelId, "model");
+    if (record.recordType === "model-version" && record.modelId !== "unresolved") {
+      refer("modelId", record.modelId, "model");
+      const model = resolvedModels.get(record.modelVersionId);
+      if (model !== undefined && model !== record.modelId) {
+        errors.push(ruleIssue(`/${index}/modelId`, "ambiguous-model", "version already resolves to another model", { model }));
+      } else {
+        resolvedModels.set(record.modelVersionId, record.modelId);
+      }
+    }
     if (record.recordType === "artifact") {
-      record.modelVersionIds.forEach((id, item) => refer(`modelVersionIds/${item}`, id, "model-version"));
+      record.memberships.forEach(({ modelVersionId, sourceId }, item) => {
+        refer(`memberships/${item}/modelVersionId`, modelVersionId, "model-version");
+        refer(`memberships/${item}/sourceId`, sourceId, "source");
+      });
+      record.acquisitions?.forEach(({ sourceId }, item) => refer(`acquisitions/${item}/sourceId`, sourceId, "source"));
+      const parents = graph.get(record.artifactId) ?? [];
+      graph.set(record.artifactId, parents);
+      record.derivedFrom.forEach(({ artifactId, sourceId }, item) => {
+        const field = `derivedFrom/${item}/artifactId`;
+        refer(field, artifactId, "artifact");
+        refer(`derivedFrom/${item}/sourceId`, sourceId, "source");
+        parents.push({ id: artifactId, path: `/${index}/${field}` });
+      });
     }
     if (record.recordType !== "source") {
       record.sources?.forEach(({ sourceId }, item) => refer(`sources/${item}/sourceId`, sourceId, "source"));
@@ -116,6 +168,7 @@ export function validateRecordSet(value: unknown): ValidationResult<CanonicalRec
     }
   });
 
+  checkDerivation(graph, errors);
   const cycle = cycleMembers(revisions);
   records.forEach((record, index) => {
     if (cycle.has(record.revisionId)) {

@@ -12,16 +12,27 @@
       }
     ],
     "byteLength": 3,
-    "modelVersionIds": [
-      "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
-      "urn:tessera:model-version:00000002-0000-4000-8000-000000000002"
-    ],
     "sources": [
       {
         "relation": "captured-from",
         "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001"
       }
-    ]
+    ],
+    "memberships": [
+      {
+        "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
+        "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
+        "status": "asserted"
+      },
+      {
+        "modelVersionId": "urn:tessera:model-version:00000002-0000-4000-8000-000000000002",
+        "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
+        "status": "asserted"
+      }
+    ],
+    "derivation": "unknown",
+    "derivedFrom": [],
+    "disclosureClassification": "unknown"
   },
   {
     "schemaVersion": "1",
@@ -36,9 +47,16 @@
       }
     ],
     "byteLength": 3,
-    "modelVersionIds": [
-      "urn:tessera:model-version:00000001-0000-4000-8000-000000000001"
-    ]
+    "memberships": [
+      {
+        "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
+        "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
+        "status": "asserted"
+      }
+    ],
+    "derivation": "unknown",
+    "derivedFrom": [],
+    "disclosureClassification": "unknown"
   },
   {
     "schemaVersion": "1",

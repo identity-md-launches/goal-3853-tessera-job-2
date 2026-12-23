@@ -11,6 +11,9 @@
     }
   ],
   "byteLength": 3,
-  "modelVersionIds": [],
-  "mediaType": "Text/Plain"
+  "mediaType": "Text/Plain",
+  "memberships": [],
+  "derivation": "unknown",
+  "derivedFrom": [],
+  "disclosureClassification": "unknown"
 }

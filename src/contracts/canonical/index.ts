@@ -5,6 +5,7 @@ export {
   validateArtifactRecord, validateCanonicalRecord, validateModelRecord, validateModelVersionRecord, validateSourceRecord,
 } from "./records.js";
 export type {
+  AcquisitionReference, AssertionStatus, Derivation, DerivationEdge, DisclosureClassification, Membership,
   ArtifactRecord, ArtifactRole, CanonicalRecord, ModelId, ModelRecord, ModelVersionId, ModelVersionRecord,
   RecordContractName, RecordType, RevisionId, SourceId, SourceRecord, SourceReference, SourceRelation, SourceType,
 } from "./records.js";

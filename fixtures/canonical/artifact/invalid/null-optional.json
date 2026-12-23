@@ -11,6 +11,9 @@
     }
   ],
   "byteLength": 3,
-  "modelVersionIds": [],
-  "description": null
+  "description": null,
+  "memberships": [],
+  "derivation": "unknown",
+  "derivedFrom": [],
+  "disclosureClassification": "unknown"
 }

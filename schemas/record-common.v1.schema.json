@@ -28,6 +28,13 @@
       "minLength": 1,
       "pattern": "\\S"
     },
+    "assertionStatus": { "enum": ["asserted", "observed", "verified", "disputed", "inferred"] },
+    "notes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/text" }
+    },
     "sources": {
       "description": "Typed references to the Source Records behind this record. Omitted, never empty, when none are supplied.",
       "type": "array",

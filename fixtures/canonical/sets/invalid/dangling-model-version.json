@@ -12,8 +12,22 @@
       }
     ],
     "byteLength": 3,
-    "modelVersionIds": [
-      "urn:tessera:model-version:00000009-0000-4000-8000-000000000009"
-    ]
+    "memberships": [
+      {
+        "modelVersionId": "urn:tessera:model-version:00000009-0000-4000-8000-000000000009",
+        "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
+        "status": "asserted"
+      }
+    ],
+    "derivation": "unknown",
+    "derivedFrom": [],
+    "disclosureClassification": "unknown"
+  },
+  {
+    "schemaVersion": "1",
+    "recordType": "source",
+    "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
+    "revisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
+    "sourceType": "unknown"
   }
 ]

@@ -16,10 +16,6 @@
     }
   ],
   "byteLength": 3,
-  "modelVersionIds": [
-    "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
-    "urn:tessera:model-version:00000002-0000-4000-8000-000000000002"
-  ],
   "name": "abc.txt",
   "description": "The three bytes abc.",
   "mediaType": "text/plain",
@@ -29,6 +25,39 @@
     {
       "relation": "captured-from",
       "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001"
+    }
+  ],
+  "memberships": [
+    {
+      "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
+      "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
+      "status": "asserted"
+    },
+    {
+      "modelVersionId": "urn:tessera:model-version:00000002-0000-4000-8000-000000000002",
+      "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
+      "status": "asserted"
+    }
+  ],
+  "derivation": "derived",
+  "derivedFrom": [
+    {
+      "artifactId": "fixture:input",
+      "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
+      "status": "observed"
+    }
+  ],
+  "disclosureClassification": "restricted",
+  "limitations": [
+    "Incomplete publisher metadata"
+  ],
+  "conflicts": [
+    "Two reported filenames"
+  ],
+  "acquisitions": [
+    {
+      "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
+      "acquisitionId": "capture-1"
     }
   ]
 }

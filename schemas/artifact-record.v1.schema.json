@@ -2,11 +2,21 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/khaed1/Tessera/schemas/artifact-record.v1.schema.json",
   "title": "Artifact Record v1",
-  "$comment": "After structural validation, previousRevisionId must differ from revisionId and no two fingerprints may have the same algorithm.",
+  "$comment": "After structural validation, previousRevisionId must differ from revisionId and no two fingerprints may have the same algorithm. Reject self-derivation and repeated target/source pairs within each edge list.",
   "description": "One revision of the record for a specific digital object. Fingerprints and length are assertions, not verification findings.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "recordType", "artifactId", "revisionId", "scope", "fingerprints", "byteLength", "modelVersionIds"],
+  "required": ["schemaVersion", "recordType", "artifactId", "revisionId", "scope", "fingerprints", "byteLength", "memberships", "derivation", "derivedFrom", "disclosureClassification"],
+  "allOf": [
+    {
+      "if": { "properties": { "derivation": { "const": "derived" } } },
+      "then": { "properties": { "derivedFrom": { "type": "array", "minItems": 1 } } }
+    },
+    {
+      "if": { "properties": { "derivation": { "enum": ["original", "unknown"] } } },
+      "then": { "properties": { "derivedFrom": { "type": "array", "maxItems": 0 } } }
+    }
+  ],
   "properties": {
     "schemaVersion": { "const": "1" },
     "recordType": { "const": "artifact" },
@@ -26,12 +36,52 @@
       "minimum": 0,
       "maximum": 9007199254740991
     },
-    "modelVersionIds": {
-      "description": "The model versions this artifact belongs to. Empty when no membership is asserted.",
+    "memberships": {
       "type": "array",
       "uniqueItems": true,
-      "items": { "type": "string", "$ref": "record-common.v1.schema.json#/$defs/modelVersionId" }
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["modelVersionId", "sourceId", "status"],
+        "properties": {
+          "modelVersionId": { "$ref": "record-common.v1.schema.json#/$defs/modelVersionId" },
+          "sourceId": { "$ref": "record-common.v1.schema.json#/$defs/sourceId" },
+          "status": { "$ref": "record-common.v1.schema.json#/$defs/assertionStatus" }
+        }
+      }
     },
+    "derivation": { "enum": ["original", "derived", "reconstructed", "unknown"] },
+    "derivedFrom": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["artifactId", "sourceId", "status"],
+        "properties": {
+          "artifactId": { "$ref": "artifact-reference.v1.schema.json#/properties/artifactId" },
+          "sourceId": { "$ref": "record-common.v1.schema.json#/$defs/sourceId" },
+          "status": { "$ref": "record-common.v1.schema.json#/$defs/assertionStatus" }
+        }
+      }
+    },
+    "disclosureClassification": { "enum": ["public", "restricted", "confidential", "personal-sensitive", "mixed", "unknown"] },
+    "acquisitions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sourceId", "acquisitionId"],
+        "properties": {
+          "sourceId": { "$ref": "record-common.v1.schema.json#/$defs/sourceId" },
+          "acquisitionId": { "$ref": "record-common.v1.schema.json#/$defs/text" }
+        }
+      }
+    },
+    "limitations": { "$ref": "record-common.v1.schema.json#/$defs/notes" },
+    "conflicts": { "$ref": "record-common.v1.schema.json#/$defs/notes" },
     "name": {
       "$ref": "record-common.v1.schema.json#/$defs/text",
       "description": "Descriptive, such as a filename. It does not identify the artifact."

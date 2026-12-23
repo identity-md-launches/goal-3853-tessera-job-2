@@ -46,7 +46,7 @@ export interface ModelRecord extends RecordRevision {
 export interface ModelVersionRecord extends RecordRevision {
   recordType: "model-version";
   modelVersionId: ModelVersionId;
-  modelId: ModelId;
+  modelId: ModelId | "unresolved";
   /** The publisher's label; not unique, even within one model. */
   versionLabel?: string;
   description?: string;
@@ -56,25 +56,55 @@ export interface ModelVersionRecord extends RecordRevision {
 export type ArtifactRole =
   | "weights" | "tokenizer" | "configuration" | "adapter" | "code" | "documentation" | "dataset" | "other";
 
-export interface ArtifactRecord extends RecordRevision {
+export type AssertionStatus = "asserted" | "observed" | "verified" | "disputed" | "inferred";
+export type DisclosureClassification = "public" | "restricted" | "confidential" | "personal-sensitive" | "mixed" | "unknown";
+
+interface Attribution {
+  sourceId: SourceId;
+  status: AssertionStatus;
+}
+
+export interface Membership extends Attribution {
+  modelVersionId: ModelVersionId;
+}
+
+export interface DerivationEdge extends Attribution {
+  artifactId: string;
+}
+
+export interface AcquisitionReference {
+  sourceId: SourceId;
+  acquisitionId: string;
+}
+
+export type Derivation =
+  | { derivation: "original" | "unknown"; derivedFrom: [] }
+  | { derivation: "derived"; derivedFrom: [DerivationEdge, ...DerivationEdge[]] }
+  | { derivation: "reconstructed"; derivedFrom: DerivationEdge[] };
+
+export type ArtifactRecord = RecordRevision & Derivation & {
   recordType: "artifact";
   /** Job 1's opaque Artifact Record Identity. */
   artifactId: string;
   /** The byte scope that byteLength and every fingerprint describe. */
   scope: string;
   /** Assertions, not verified facts. At most one for each algorithm. */
-  fingerprints: ContentFingerprint[];
+  fingerprints: [ContentFingerprint, ...ContentFingerprint[]];
   /** Nonnegative safe integer, or null when unknown. */
   byteLength: number | null;
   /** Empty when no membership is asserted. */
-  modelVersionIds: ModelVersionId[];
+  memberships: Membership[];
+  disclosureClassification: DisclosureClassification;
+  acquisitions?: AcquisitionReference[];
+  limitations?: string[];
+  conflicts?: string[];
   name?: string;
   description?: string;
   mediaType?: string;
   format?: string;
   role?: ArtifactRole;
   sources?: SourceReference[];
-}
+};
 
 export type SourceType =
   | "person" | "organization" | "publisher-account" | "repository" | "website" | "device" | "operator"
@@ -180,6 +210,24 @@ export function validateArtifactRecord(value: unknown): ValidationResult<Artifac
     }
     seen.add(algorithm);
   });
+  const { artifactId, memberships, derivedFrom } = result.value;
+  derivedFrom.forEach((edge, index) => {
+    if (edge.artifactId === artifactId) {
+      errors.push(ruleIssue(`/derivedFrom/${index}/artifactId`, "consistency", "must name another artifact"));
+    }
+  });
+  // Each source gives one status per target and relationship in this revision.
+  for (const [field, edges] of [["memberships", memberships], ["derivedFrom", derivedFrom]] as const) {
+    const assertions = new Set<string>();
+    edges.forEach((edge, index) => {
+      const target = "modelVersionId" in edge ? edge.modelVersionId : edge.artifactId;
+      const key = JSON.stringify([target, edge.sourceId]);
+      if (assertions.has(key)) {
+        errors.push(ruleIssue(`/${field}/${index}`, "consistency", "source already made an assertion about this target"));
+      }
+      assertions.add(key);
+    });
+  }
   return errors.length ? { valid: false, errors } : result;
 }
 

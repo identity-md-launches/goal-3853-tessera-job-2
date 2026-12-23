@@ -6,5 +6,8 @@
   "scope": "whole-file",
   "fingerprints": [],
   "byteLength": 3,
-  "modelVersionIds": []
+  "memberships": [],
+  "derivation": "unknown",
+  "derivedFrom": [],
+  "disclosureClassification": "unknown"
 }

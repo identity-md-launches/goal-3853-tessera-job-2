@@ -12,7 +12,10 @@
       }
     ],
     "byteLength": 3,
-    "modelVersionIds": []
+    "memberships": [],
+    "derivation": "unknown",
+    "derivedFrom": [],
+    "disclosureClassification": "unknown"
   },
   {
     "schemaVersion": "1",

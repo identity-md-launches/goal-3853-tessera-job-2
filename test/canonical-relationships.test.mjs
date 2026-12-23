@@ -12,7 +12,7 @@ const findings = {
   "subject-of-two-kinds.json": [["/1/artifactId", "duplicate-id"]],
   "artifact-id-is-revision-id.json": [["/0/artifactId", "duplicate-id"]],
   "dangling-model.json": [["/0/modelId", "dangling-reference"]],
-  "dangling-model-version.json": [["/0/modelVersionIds/0", "dangling-reference"]],
+  "dangling-model-version.json": [["/0/memberships/0/modelVersionId", "dangling-reference"]],
   "dangling-source.json": [["/0/sources/0/sourceId", "dangling-reference"]],
   "dangling-predecessor.json": [["/0/previousRevisionId", "dangling-reference"]],
   "wrong-kind-model.json": [["/1/modelId", "wrong-kind"]],
@@ -95,8 +95,8 @@ test("record set: equal names, labels and fingerprints never merge identities", 
 test("record set: membership is many to many", () => {
   const set = parseRecordSet(readJson(`${VALID}/related.json`));
   const artifacts = set.filter((record) => record.recordType === "artifact");
-  assert.equal(artifacts[0].modelVersionIds.length, 2);
-  assert.equal(artifacts.filter((record) => record.modelVersionIds.includes(id("model-version", 1))).length, 2);
+  assert.equal(artifacts[0].memberships.length, 2);
+  assert.equal(artifacts.filter((record) => record.memberships.some((edge) => edge.modelVersionId === id("model-version", 1))).length, 2);
 });
 
 test("record set: references resolve to the subject, whichever revisions are present", () => {

@@ -11,6 +11,9 @@
     }
   ],
   "byteLength": 3,
-  "modelVersionIds": [],
-  "previousRevisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003"
+  "previousRevisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
+  "memberships": [],
+  "derivation": "unknown",
+  "derivedFrom": [],
+  "disclosureClassification": "unknown"
 }
