@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1",
+  "outcome": "unverifiable",
+  "reasonCode": "unsupported-algorithm",
+  "exitCode": 3,
+  "artifactId": "urn:tessera:fixture:abc",
+  "scope": "whole-file",
+  "algorithm": "sha-512",
+  "expected": {
+    "digest": "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f",
+    "byteLength": 3
+  },
+  "observed": {
+    "digest": null,
+    "byteLength": null
+  },
+  "toolId": "tessera/0.1.0"
+}

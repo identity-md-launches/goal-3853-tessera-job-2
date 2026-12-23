@@ -1,0 +1,6 @@
+# Installed dependencies and generated build output only.
+node_modules/
+dist/
+*.tsbuildinfo
+# Project-local npm cache created by scripts/check.mjs
+.npm-check-cache/

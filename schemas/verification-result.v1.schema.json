@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/khaed1/Tessera/schemas/verification-result.v1.schema.json",
+  "title": "Verification Result v1",
+  "$comment": "After structural validation, compare expected and observed values as specified by reasonCode. bytes-match requires equal lengths and digests, digest-mismatch equal lengths and distinct digests, truncated a shorter observation and length-exceeded a longer observation. Use validateVerificationResult for both stages.",
+  "description": "A scoped integrity finding. Structural validation does not establish byte equality, trust, rights, provenance or package completeness. Null means unknown or not observed; zero means zero bytes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "outcome", "reasonCode", "exitCode", "artifactId", "scope", "algorithm", "expected", "observed", "toolId"],
+  "properties": {
+    "schemaVersion": { "const": "1" },
+    "outcome": { "enum": ["match", "mismatch", "partial", "unverifiable", "invalid", "error"] },
+    "reasonCode": { "type": "string" },
+    "exitCode": { "type": "integer", "minimum": 0, "maximum": 5 },
+    "artifactId": { "$ref": "#/$defs/nullableName" },
+    "scope": {
+      "$ref": "#/$defs/nullableName",
+      "description": "The reference's asserted byte scope, where known. A rejected scope is preserved, not silently rewritten to whole-file."
+    },
+    "algorithm": {
+      "$ref": "#/$defs/nullableName",
+      "description": "The reference's asserted method, where known, including unsupported names."
+    },
+    "expected": { "$ref": "#/$defs/measurement" },
+    "observed": {
+      "$ref": "#/$defs/measurement",
+      "description": "Bytes actually read and their digest if computed. A digest after truncation covers only that observed prefix. A null count means no observation, not an empty file."
+    },
+    "toolId": {
+      "const": "tessera/0.1.0",
+      "description": "TOOL_ID exported by src/version.ts. Keep this const and the result fixtures aligned when the tool version changes."
+    }
+  },
+  "oneOf": [
+    { "properties": { "outcome": { "const": "match" }, "reasonCode": { "const": "bytes-match" }, "exitCode": { "const": 0 } } },
+    { "properties": { "outcome": { "const": "mismatch" }, "reasonCode": { "enum": ["digest-mismatch", "length-exceeded"] }, "exitCode": { "const": 1 } } },
+    { "properties": { "outcome": { "const": "partial" }, "reasonCode": { "const": "truncated" }, "exitCode": { "const": 2 } } },
+    { "properties": { "outcome": { "const": "unverifiable" }, "reasonCode": { "enum": ["missing-reference", "unsupported-algorithm"] }, "exitCode": { "const": 3 } } },
+    { "properties": { "outcome": { "const": "invalid" }, "reasonCode": { "enum": ["malformed-reference", "scope-mismatch", "bad-usage"] }, "exitCode": { "const": 4 } } },
+    { "properties": { "outcome": { "const": "error" }, "reasonCode": { "const": "io-error" }, "exitCode": { "const": 5 } } }
+  ],
+  "allOf": [
+    {
+      "if": { "properties": { "outcome": { "enum": ["match", "mismatch", "partial"] } }, "required": ["outcome"] },
+      "then": {
+        "properties": {
+          "artifactId": { "type": "string" },
+          "scope": { "type": "string", "const": "whole-file" },
+          "algorithm": { "type": "string", "const": "sha-256" },
+          "expected": { "$ref": "#/$defs/knownMeasurement" },
+          "observed": {
+            "type": "object",
+            "properties": { "byteLength": { "type": "integer" } }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "reasonCode": { "enum": ["bytes-match", "digest-mismatch"] } }, "required": ["reasonCode"] },
+      "then": { "properties": { "observed": { "$ref": "#/$defs/knownMeasurement" } } }
+    },
+    {
+      "if": { "properties": { "algorithm": { "const": "sha-256" } }, "required": ["algorithm"] },
+      "then": {
+        "properties": {
+          "expected": { "$ref": "#/$defs/sha256Measurement" },
+          "observed": { "$ref": "#/$defs/sha256Measurement" }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "nullableName": { "type": ["string", "null"], "minLength": 1, "pattern": "\\S" },
+    "measurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["digest", "byteLength"],
+      "properties": {
+        "digest": { "type": ["string", "null"], "pattern": "^(?:[0-9a-f]{2})+(?![\\s\\S])" },
+        "byteLength": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 }
+      }
+    },
+    "knownMeasurement": {
+      "type": "object",
+      "properties": { "digest": { "type": "string" }, "byteLength": { "type": "integer" } }
+    },
+    "sha256Measurement": {
+      "type": "object",
+      "properties": { "digest": { "type": ["string", "null"], "minLength": 64, "maxLength": 64 } }
+    }
+  }
+}

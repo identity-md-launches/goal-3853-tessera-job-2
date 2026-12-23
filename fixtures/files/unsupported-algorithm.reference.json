@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "1",
+  "artifactId": "urn:tessera:fixture:verifier-sample",
+  "scope": "whole-file",
+  "fingerprint": {
+    "algorithm": "sha-512",
+    "digest": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab"
+  },
+  "byteLength": 3
+}

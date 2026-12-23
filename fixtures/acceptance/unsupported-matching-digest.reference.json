@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "1",
+  "artifactId": "urn:tessera:acceptance:unsupported-matching-digest",
+  "scope": "whole-file",
+  "fingerprint": {
+    "algorithm": "sha-512",
+    "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  },
+  "byteLength": 3
+}

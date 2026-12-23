@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "1",
+  "artifactId": "urn:tessera:acceptance:binary",
+  "scope": "whole-file",
+  "fingerprint": {
+    "algorithm": "sha-256",
+    "digest": "6e9d2930ca35d78031526adf3735a254052a8d1fe3f3c19737a15b2086726119"
+  },
+  "byteLength": 9
+}

@@ -1,0 +1,59 @@
+# Tessera CI: clean checkout, pinned Node.js/npm, fully offline `npm run check`.
+# Runs on pushes to any GitHub branch and on pull requests targeting main.
+# Network is used only to provision the pinned Node.js/npm; the check itself
+# installs exclusively from vendor/npm with an empty cache and a dead registry.
+
+trigger:
+  branches:
+    include:
+      - '*'
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-24.04
+
+variables:
+  NODE_VERSION: '24.21.0'
+  NPM_VERSION: '11.19.0'
+  # Makes test/toolchain.test.mjs require the exact pinned Node.js patch.
+  TESSERA_STRICT_RUNTIME: '1'
+
+steps:
+  - checkout: self
+    clean: true
+    fetchDepth: 1
+    submodules: false
+    lfs: false
+    persistCredentials: false
+
+  - task: UseNode@1
+    displayName: Provision pinned Node.js
+    inputs:
+      version: $(NODE_VERSION)
+
+  - script: |
+      set -eu
+      if [ "$(npm --version)" != "$(NPM_VERSION)" ]; then
+        npm install --global "npm@$(NPM_VERSION)" --no-audit --no-fund
+      fi
+      test "$(node --version)" = "v$(NODE_VERSION)"
+      test "$(node --version)" = "v$(cat .nvmrc)"
+      test "$(npm --version)" = "$(NPM_VERSION)"
+      echo "node $(node --version), npm $(npm --version)"
+    displayName: Provision and assert pinned npm
+
+  - script: npm run check
+    displayName: npm run check (offline install, typecheck, build, test)
+
+  - script: |
+      set -eu
+      if [ -n "$(git status --porcelain --untracked-files=all --ignored=no)" ]; then
+        git status --porcelain --untracked-files=all
+        echo "check modified tracked files or left unignored output" >&2
+        exit 1
+      fi
+    displayName: Assert working tree unchanged

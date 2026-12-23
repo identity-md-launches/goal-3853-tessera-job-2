@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "1",
+  "artifactId": "urn:tessera:fixture:abc",
+  "scope": "whole-file",
+  "fingerprint": {
+    "algorithm": "future-hash",
+    "digest": "abc"
+  },
+  "byteLength": 3
+}
