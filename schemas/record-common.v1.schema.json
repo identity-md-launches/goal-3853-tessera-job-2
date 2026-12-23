@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/khaed1/Tessera/schemas/record-common.v1.schema.json",
+  "title": "Canonical Record Common Definitions v1",
+  "description": "Definitions shared by the v1 record schemas. Register this document by $id with a validator; $ids are identifiers, never network endpoints.",
+  "$defs": {
+    "modelId": {
+      "description": "urn:tessera:<kind>:<lowercase UUIDv4>. In this and the other identifiers, the absolute-end assertion also rejects a final newline.",
+      "type": "string",
+      "pattern": "^urn:tessera:model:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?![\\s\\S])"
+    },
+    "modelVersionId": {
+      "type": "string",
+      "pattern": "^urn:tessera:model-version:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?![\\s\\S])"
+    },
+    "sourceId": {
+      "type": "string",
+      "pattern": "^urn:tessera:source:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?![\\s\\S])"
+    },
+    "revisionId": {
+      "description": "Identifies one immutable record content, whatever its subject.",
+      "type": "string",
+      "pattern": "^urn:tessera:revision:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?![\\s\\S])"
+    },
+    "text": {
+      "description": "Nonblank text, preserved exactly and never used as an identity key.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "sources": {
+      "description": "Typed references to the Source Records behind this record. Omitted, never empty, when none are supplied.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["relation", "sourceId"],
+        "properties": {
+          "relation": { "enum": ["asserted-by", "published-at", "captured-from", "copied-from", "observed-by"] },
+          "sourceId": { "$ref": "#/$defs/sourceId" }
+        }
+      }
+    }
+  }
+}

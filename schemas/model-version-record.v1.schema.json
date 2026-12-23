@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/khaed1/Tessera/schemas/model-version-record.v1.schema.json",
+  "title": "Model Version Record v1",
+  "$comment": "After structural validation, previousRevisionId must differ from revisionId.",
+  "description": "One revision of the record for a distinct version of one model. The record revision is independent of the model version it describes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "recordType", "modelVersionId", "revisionId", "modelId"],
+  "properties": {
+    "schemaVersion": { "const": "1" },
+    "recordType": { "const": "model-version" },
+    "modelVersionId": { "$ref": "record-common.v1.schema.json#/$defs/modelVersionId" },
+    "revisionId": { "$ref": "record-common.v1.schema.json#/$defs/revisionId" },
+    "previousRevisionId": { "$ref": "record-common.v1.schema.json#/$defs/revisionId" },
+    "modelId": {
+      "$ref": "record-common.v1.schema.json#/$defs/modelId",
+      "description": "The model this version belongs to."
+    },
+    "versionLabel": {
+      "$ref": "record-common.v1.schema.json#/$defs/text",
+      "description": "The publisher's label. It is not unique, even within one model."
+    },
+    "description": { "$ref": "record-common.v1.schema.json#/$defs/text" },
+    "sources": { "$ref": "record-common.v1.schema.json#/$defs/sources" }
+  }
+}

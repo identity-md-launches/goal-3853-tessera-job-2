@@ -1,0 +1,10 @@
+[
+  {
+    "schemaVersion": "1",
+    "recordType": "model",
+    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
+    "revisionId": "urn:tessera:revision:00000024-0000-4000-8000-000000000024",
+    "name": "Renamed Fixture Model",
+    "previousRevisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001"
+  }
+]

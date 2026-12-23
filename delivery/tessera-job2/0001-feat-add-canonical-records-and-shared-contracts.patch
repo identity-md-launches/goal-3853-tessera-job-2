@@ -1,0 +1,3452 @@
+From 24b3dd5a439fd730bed617b4cd5f138f384f838c Mon Sep 17 00:00:00 2001
+From: Tessera Job 2 <job2@tessera.invalid>
+Date: Wed, 23 Dec 2026 16:00:32 +0000
+Subject: [PATCH] feat: add canonical records and shared contracts
+
+Add versioned Model, Model Version, Artifact and Source records with JSON
+Schemas, validators and parsers, a record-set validator, a JSON decoder
+that rejects duplicate names, and projections to Job 1's Artifact Reference
+and Verification Result. Existing files are unchanged.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ docs/contracts/records.md                     | 212 ++++++++++
+ fixtures/canonical/README.md                  |  12 +
+ .../canonical/artifact/invalid/blank-id.json  |  15 +
+ .../invalid/duplicate-membership.json         |  18 +
+ .../artifact/invalid/missing-length.json      |  14 +
+ .../artifact/invalid/missing-revision.json    |  14 +
+ .../artifact/invalid/missing-subject.json     |  14 +
+ .../artifact/invalid/negative-length.json     |  15 +
+ .../artifact/invalid/no-fingerprints.json     |  10 +
+ .../artifact/invalid/null-optional.json       |  16 +
+ .../artifact/invalid/repeated-algorithm.json  |  19 +
+ .../artifact/invalid/self-predecessor.json    |  16 +
+ .../artifact/invalid/short-sha256.json        |  15 +
+ .../artifact/invalid/unknown-property.json    |  16 +
+ .../invalid/uppercase-media-type.json         |  16 +
+ .../artifact/invalid/wrong-record-type.json   |  15 +
+ .../artifact/invalid/wrong-version.json       |  15 +
+ .../canonical/artifact/valid/empty-file.json  |  15 +
+ fixtures/canonical/artifact/valid/full.json   |  34 ++
+ .../canonical/artifact/valid/minimal.json     |  15 +
+ .../artifact/valid/unknown-length.json        |  15 +
+ .../json/invalid/duplicate-escaped-name.json  |   8 +
+ .../json/invalid/duplicate-name.json          |   8 +
+ .../json/invalid/duplicate-nested-name.json   |  16 +
+ .../json/invalid/rounded-length.json          |  15 +
+ .../model-version/invalid/missing-model.json  |   6 +
+ .../invalid/missing-revision.json             |   6 +
+ .../invalid/missing-subject.json              |   6 +
+ .../model-version/invalid/null-optional.json  |   8 +
+ .../invalid/self-predecessor.json             |   8 +
+ .../invalid/trailing-newline-id.json          |   7 +
+ .../invalid/unknown-property.json             |   8 +
+ .../model-version/invalid/uppercase-id.json   |   7 +
+ .../invalid/wrong-kind-model.json             |   7 +
+ .../invalid/wrong-record-type.json            |   7 +
+ .../model-version/invalid/wrong-version.json  |   7 +
+ .../canonical/model-version/valid/full.json   |  16 +
+ .../model-version/valid/minimal.json          |   7 +
+ .../canonical/model/invalid/blank-name.json   |   7 +
+ .../model/invalid/empty-sources.json          |   8 +
+ .../model/invalid/missing-revision.json       |   6 +
+ .../model/invalid/missing-subject.json        |   6 +
+ .../model/invalid/null-optional.json          |   8 +
+ .../model/invalid/self-predecessor.json       |   8 +
+ .../model/invalid/trailing-newline-id.json    |   7 +
+ .../model/invalid/unknown-property.json       |   8 +
+ .../model/invalid/unknown-relation.json       |  13 +
+ .../canonical/model/invalid/uppercase-id.json |   7 +
+ .../model/invalid/wrong-record-type.json      |   7 +
+ .../model/invalid/wrong-version.json          |   7 +
+ fixtures/canonical/model/valid/full.json      |  22 +
+ fixtures/canonical/model/valid/minimal.json   |   7 +
+ .../invalid/artifact-id-is-revision-id.json   |  24 ++
+ .../sets/invalid/dangling-model-version.json  |  19 +
+ .../sets/invalid/dangling-model.json          |   9 +
+ .../sets/invalid/dangling-predecessor.json    |  10 +
+ .../sets/invalid/dangling-source.json         |  15 +
+ .../sets/invalid/duplicate-revision-id.json   |  16 +
+ .../sets/invalid/duplicate-subject-id.json    |  16 +
+ .../sets/invalid/invalid-member.json          |  17 +
+ .../sets/invalid/predecessor-cycle.json       |  26 ++
+ .../sets/invalid/predecessor-is-subject.json  |  25 ++
+ .../invalid/predecessor-of-other-subject.json |  17 +
+ .../sets/invalid/subject-of-two-kinds.json    |  24 ++
+ .../sets/invalid/wrong-kind-model.json        |  24 ++
+ .../sets/invalid/wrong-kind-predecessor.json  |  17 +
+ fixtures/canonical/sets/valid/empty.json      |   1 +
+ .../sets/valid/forked-revisions.json          |  25 ++
+ fixtures/canonical/sets/valid/related.json    |  94 +++++
+ .../sets/valid/unattached-artifact.json       |  17 +
+ .../source/invalid/missing-revision.json      |   6 +
+ .../source/invalid/missing-subject.json       |   6 +
+ .../source/invalid/null-optional.json         |   8 +
+ .../source/invalid/self-predecessor.json      |   8 +
+ .../source/invalid/trailing-newline-id.json   |   7 +
+ .../source/invalid/unknown-property.json      |   8 +
+ .../source/invalid/unknown-source-type.json   |   7 +
+ .../source/invalid/uppercase-id.json          |   7 +
+ .../source/invalid/wrong-record-type.json     |   7 +
+ .../source/invalid/wrong-version.json         |   7 +
+ fixtures/canonical/source/valid/full.json     |  11 +
+ fixtures/canonical/source/valid/minimal.json  |   7 +
+ schemas/artifact-record.v1.schema.json        |  52 +++
+ schemas/model-record.v1.schema.json           |  26 ++
+ schemas/model-version-record.v1.schema.json   |  27 ++
+ schemas/record-common.v1.schema.json          |  47 +++
+ schemas/source-record.v1.schema.json          |  29 ++
+ src/contracts/canonical/index.ts              |  13 +
+ src/contracts/canonical/integrity.ts          |  54 +++
+ src/contracts/canonical/json.ts               |  36 ++
+ src/contracts/canonical/record-set.ts         | 131 ++++++
+ src/contracts/canonical/records.ts            | 237 +++++++++++
+ test/canonical-compat.test.mjs                | 143 +++++++
+ test/canonical-records.test.mjs               | 395 ++++++++++++++++++
+ test/canonical-relationships.test.mjs         | 149 +++++++
+ test/support/canonical/index.mjs              |  44 ++
+ 96 files changed, 2667 insertions(+)
+ create mode 100644 docs/contracts/records.md
+ create mode 100644 fixtures/canonical/README.md
+ create mode 100644 fixtures/canonical/artifact/invalid/blank-id.json
+ create mode 100644 fixtures/canonical/artifact/invalid/duplicate-membership.json
+ create mode 100644 fixtures/canonical/artifact/invalid/missing-length.json
+ create mode 100644 fixtures/canonical/artifact/invalid/missing-revision.json
+ create mode 100644 fixtures/canonical/artifact/invalid/missing-subject.json
+ create mode 100644 fixtures/canonical/artifact/invalid/negative-length.json
+ create mode 100644 fixtures/canonical/artifact/invalid/no-fingerprints.json
+ create mode 100644 fixtures/canonical/artifact/invalid/null-optional.json
+ create mode 100644 fixtures/canonical/artifact/invalid/repeated-algorithm.json
+ create mode 100644 fixtures/canonical/artifact/invalid/self-predecessor.json
+ create mode 100644 fixtures/canonical/artifact/invalid/short-sha256.json
+ create mode 100644 fixtures/canonical/artifact/invalid/unknown-property.json
+ create mode 100644 fixtures/canonical/artifact/invalid/uppercase-media-type.json
+ create mode 100644 fixtures/canonical/artifact/invalid/wrong-record-type.json
+ create mode 100644 fixtures/canonical/artifact/invalid/wrong-version.json
+ create mode 100644 fixtures/canonical/artifact/valid/empty-file.json
+ create mode 100644 fixtures/canonical/artifact/valid/full.json
+ create mode 100644 fixtures/canonical/artifact/valid/minimal.json
+ create mode 100644 fixtures/canonical/artifact/valid/unknown-length.json
+ create mode 100644 fixtures/canonical/json/invalid/duplicate-escaped-name.json
+ create mode 100644 fixtures/canonical/json/invalid/duplicate-name.json
+ create mode 100644 fixtures/canonical/json/invalid/duplicate-nested-name.json
+ create mode 100644 fixtures/canonical/json/invalid/rounded-length.json
+ create mode 100644 fixtures/canonical/model-version/invalid/missing-model.json
+ create mode 100644 fixtures/canonical/model-version/invalid/missing-revision.json
+ create mode 100644 fixtures/canonical/model-version/invalid/missing-subject.json
+ create mode 100644 fixtures/canonical/model-version/invalid/null-optional.json
+ create mode 100644 fixtures/canonical/model-version/invalid/self-predecessor.json
+ create mode 100644 fixtures/canonical/model-version/invalid/trailing-newline-id.json
+ create mode 100644 fixtures/canonical/model-version/invalid/unknown-property.json
+ create mode 100644 fixtures/canonical/model-version/invalid/uppercase-id.json
+ create mode 100644 fixtures/canonical/model-version/invalid/wrong-kind-model.json
+ create mode 100644 fixtures/canonical/model-version/invalid/wrong-record-type.json
+ create mode 100644 fixtures/canonical/model-version/invalid/wrong-version.json
+ create mode 100644 fixtures/canonical/model-version/valid/full.json
+ create mode 100644 fixtures/canonical/model-version/valid/minimal.json
+ create mode 100644 fixtures/canonical/model/invalid/blank-name.json
+ create mode 100644 fixtures/canonical/model/invalid/empty-sources.json
+ create mode 100644 fixtures/canonical/model/invalid/missing-revision.json
+ create mode 100644 fixtures/canonical/model/invalid/missing-subject.json
+ create mode 100644 fixtures/canonical/model/invalid/null-optional.json
+ create mode 100644 fixtures/canonical/model/invalid/self-predecessor.json
+ create mode 100644 fixtures/canonical/model/invalid/trailing-newline-id.json
+ create mode 100644 fixtures/canonical/model/invalid/unknown-property.json
+ create mode 100644 fixtures/canonical/model/invalid/unknown-relation.json
+ create mode 100644 fixtures/canonical/model/invalid/uppercase-id.json
+ create mode 100644 fixtures/canonical/model/invalid/wrong-record-type.json
+ create mode 100644 fixtures/canonical/model/invalid/wrong-version.json
+ create mode 100644 fixtures/canonical/model/valid/full.json
+ create mode 100644 fixtures/canonical/model/valid/minimal.json
+ create mode 100644 fixtures/canonical/sets/invalid/artifact-id-is-revision-id.json
+ create mode 100644 fixtures/canonical/sets/invalid/dangling-model-version.json
+ create mode 100644 fixtures/canonical/sets/invalid/dangling-model.json
+ create mode 100644 fixtures/canonical/sets/invalid/dangling-predecessor.json
+ create mode 100644 fixtures/canonical/sets/invalid/dangling-source.json
+ create mode 100644 fixtures/canonical/sets/invalid/duplicate-revision-id.json
+ create mode 100644 fixtures/canonical/sets/invalid/duplicate-subject-id.json
+ create mode 100644 fixtures/canonical/sets/invalid/invalid-member.json
+ create mode 100644 fixtures/canonical/sets/invalid/predecessor-cycle.json
+ create mode 100644 fixtures/canonical/sets/invalid/predecessor-is-subject.json
+ create mode 100644 fixtures/canonical/sets/invalid/predecessor-of-other-subject.json
+ create mode 100644 fixtures/canonical/sets/invalid/subject-of-two-kinds.json
+ create mode 100644 fixtures/canonical/sets/invalid/wrong-kind-model.json
+ create mode 100644 fixtures/canonical/sets/invalid/wrong-kind-predecessor.json
+ create mode 100644 fixtures/canonical/sets/valid/empty.json
+ create mode 100644 fixtures/canonical/sets/valid/forked-revisions.json
+ create mode 100644 fixtures/canonical/sets/valid/related.json
+ create mode 100644 fixtures/canonical/sets/valid/unattached-artifact.json
+ create mode 100644 fixtures/canonical/source/invalid/missing-revision.json
+ create mode 100644 fixtures/canonical/source/invalid/missing-subject.json
+ create mode 100644 fixtures/canonical/source/invalid/null-optional.json
+ create mode 100644 fixtures/canonical/source/invalid/self-predecessor.json
+ create mode 100644 fixtures/canonical/source/invalid/trailing-newline-id.json
+ create mode 100644 fixtures/canonical/source/invalid/unknown-property.json
+ create mode 100644 fixtures/canonical/source/invalid/unknown-source-type.json
+ create mode 100644 fixtures/canonical/source/invalid/uppercase-id.json
+ create mode 100644 fixtures/canonical/source/invalid/wrong-record-type.json
+ create mode 100644 fixtures/canonical/source/invalid/wrong-version.json
+ create mode 100644 fixtures/canonical/source/valid/full.json
+ create mode 100644 fixtures/canonical/source/valid/minimal.json
+ create mode 100644 schemas/artifact-record.v1.schema.json
+ create mode 100644 schemas/model-record.v1.schema.json
+ create mode 100644 schemas/model-version-record.v1.schema.json
+ create mode 100644 schemas/record-common.v1.schema.json
+ create mode 100644 schemas/source-record.v1.schema.json
+ create mode 100644 src/contracts/canonical/index.ts
+ create mode 100644 src/contracts/canonical/integrity.ts
+ create mode 100644 src/contracts/canonical/json.ts
+ create mode 100644 src/contracts/canonical/record-set.ts
+ create mode 100644 src/contracts/canonical/records.ts
+ create mode 100644 test/canonical-compat.test.mjs
+ create mode 100644 test/canonical-records.test.mjs
+ create mode 100644 test/canonical-relationships.test.mjs
+ create mode 100644 test/support/canonical/index.mjs
+
+diff --git a/docs/contracts/records.md b/docs/contracts/records.md
+new file mode 100644
+index 0000000..0af2903
+--- /dev/null
++++ b/docs/contracts/records.md
+@@ -0,0 +1,212 @@
++# Canonical records v1
++
++Four records and their relationships, for later Tessera jobs to build on:
++
++| Record | Identifies | Schema |
++| --- | --- | --- |
++| Model | a continuing model lineage | [model-record](../../schemas/model-record.v1.schema.json) |
++| Model Version | one version of one model | [model-version-record](../../schemas/model-version-record.v1.schema.json) |
++| Artifact | one specific digital object | [artifact-record](../../schemas/artifact-record.v1.schema.json) |
++| Source | an origin or channel of a claim | [source-record](../../schemas/source-record.v1.schema.json) |
++
++Types, validators and parsers are in `src/contracts/canonical/`. They follow the
++[canonical data contracts](../architecture/canonical-data-contracts-and-domain-interface-specifications.md)
++(§5.3–5.6, §12.3–12.4) and the
++[logical data model](../architecture/logical-data-model-and-lifecycle-state-machines.md)
++(§3.1–3.3, §4). Nothing here depends on a database, API, storage provider or network.
++
++A valid record is well formed. It is not thereby true, authorized, verified or
++admitted to an archive.
++
++## Fields
++
++Every record is a closed object: an unknown field is an error. Optional fields
++are omitted when not supplied, never `null`. Omission asserts nothing. Text must
++contain a non-whitespace character and is otherwise kept exactly.
++
++### Shared fields
++
++| Field | Required | Meaning |
++| --- | --- | --- |
++| `schemaVersion` | yes | `"1"`, the wire format. |
++| `recordType` | yes | `model`, `model-version`, `artifact` or `source`. |
++| `revisionId` | yes | This exact record content. |
++| `previousRevisionId` | no | The revision of the same subject that this one follows. Omitted on the first. |
++| `description` | no | Free text. |
++| `sources` | no | Not on Source Records. Unique `{ relation, sourceId }` pairs, omitted rather than empty. `relation` is `asserted-by`, `published-at`, `captured-from`, `copied-from` or `observed-by`. |
++
++### ModelRecord
++
++| Field | Required | Meaning |
++| --- | --- | --- |
++| `modelId` | yes | Stable subject identity. |
++| `name` | yes | Descriptive name. Not unique. |
++| `alternativeNames` | no | Unique other names, omitted rather than empty. |
++
++### ModelVersionRecord
++
++| Field | Required | Meaning |
++| --- | --- | --- |
++| `modelVersionId` | yes | Stable subject identity. |
++| `modelId` | yes | The one model it belongs to. |
++| `versionLabel` | no | The publisher's label. Not unique, even within one model. |
++
++### ArtifactRecord
++
++| Field | Required | Meaning |
++| --- | --- | --- |
++| `artifactId` | yes | Stable subject identity, in Job 1's opaque form. |
++| `scope` | yes | The bytes that `fingerprints` and `byteLength` describe. `whole-file` as in Job 1. |
++| `fingerprints` | yes | One or more `{ algorithm, digest }` assertions under Job 1's rules, at most one per exact algorithm name. |
++| `byteLength` | yes | Nonnegative safe integer, or `null` when unknown. Zero is a known empty file. |
++| `modelVersionIds` | yes | Unique memberships. Empty when none is asserted. |
++| `name` | no | Descriptive, such as a filename. |
++| `mediaType` | no | Lowercase `type/subtype` without parameters. |
++| `format` | no | Asserted file format, such as `safetensors`. |
++| `role` | no | `weights`, `tokenizer`, `configuration`, `adapter`, `code`, `documentation`, `dataset` or `other`. |
++
++### SourceRecord
++
++| Field | Required | Meaning |
++| --- | --- | --- |
++| `sourceId` | yes | Stable subject identity. |
++| `sourceType` | yes | `person`, `organization`, `publisher-account`, `repository`, `website`, `device`, `operator`, `software-tool`, `dataset`, `external-service`, `evidence-record` or `unknown`. |
++| `name` | no | Asserted name or pseudonym, not a verified identity. |
++| `location` | no | Opaque text, never resolved. Do not put credentials in it; validation cannot detect them. |
++
++## Identity rules
++
++- Model, version, source and revision identifiers are exactly
++  `urn:tessera:<kind>:<lowercase UUIDv4>`, where kind is `model`,
++  `model-version`, `source` or `revision`. Case variants, surrounding
++  whitespace, a final newline and other UUID versions are rejected. Nothing is
++  trimmed or case-folded.
++- `artifactId` is any nonblank string, compared exactly. It is never derived
++  from a fingerprint.
++- A subject identifier stays the same when names, locations or metadata change.
++  A changed record is a new revision with a new `revisionId`; published revisions
++  are never edited. Keeping them unedited is the publisher's duty: a validator
++  sees only the records it is given.
++- A different byte sequence is normally a different artifact. A later revision
++  may still correct a wrong fingerprint or length.
++- Equal names, labels or fingerprints never merge identities.
++- Identity, fingerprint assertion and verification finding are separate. An
++  Artifact Record holds the first two and never a finding.
++
++## Record sets
++
++`validateRecordSet` takes an array in any order. It first validates each record,
++and checks relationships only if all of them pass. A set must be self-contained:
++
++| Finding | Cause |
++| --- | --- |
++| `duplicate-id` | A repeated `revisionId`; one identifier used for two kinds; or two first revisions of one subject. |
++| `dangling-reference` | A referenced subject or predecessor is not in the set. |
++| `wrong-kind` | The identifier belongs to another kind of record. |
++| `wrong-subject` | The predecessor is a revision of another subject. |
++| `predecessor-cycle` | Predecessors lead back to the same revision. |
++
++References name a subject, not one of its revisions. Two revisions may follow
++the same predecessor: such disagreement is kept, and no revision is chosen as
++current. Several artifacts may share a version, and one artifact several versions.
++
++## Integrity
++
++- `projectArtifactReference(record, algorithm)` returns Job 1's Artifact
++  Reference for one exact algorithm. It throws if the record does not assert that
++  algorithm or its `byteLength` is `null`.
++- `validateVerificationResultFor(record, result)` runs Job 1's validator first.
++  It then requires the same `artifactId`, `scope`, asserted algorithm and digest,
++  and known length, else reports `record-mismatch`. Acceptance means the finding
++  is about this record, not that the bytes match: read its `outcome`.
++
++## Validation and serialization
++
++`validateModelRecord`, `validateModelVersionRecord`, `validateArtifactRecord`,
++`validateSourceRecord`, `validateCanonicalRecord` (any kind, by `recordType`),
++`validateRecordSet` and `validateVerificationResultFor` return Job 1's
++`ValidationResult`. Each has a `parse*` counterpart that returns the value or
++throws `RecordValidationError`. Accepted values are returned as is, never copied
++or changed.
++
++Records are JSON. Decode text with `decodeRecordJson`, which rejects repeated
++property names at any depth and inexact `byteLength` numbers with a
++`SyntaxError`; plain `JSON.parse` hides both. Encode with `JSON.stringify`.
++Property order has no meaning, and v1 defines no canonical byte form, so do not
++compare or hash serialized records. Callers must bound the size of untrusted
++input themselves.
++
++Other JSON Schema validators must register `record-common.v1` and Job 1's
++`artifact-reference.v1` by `$id`. Each schema's `$comment` lists the record rules
++a schema cannot express.
++
++## Compatibility policy
++
++- `schemaVersion` (exported as `RECORD_SCHEMA_VERSION`) is the format of a record.
++  It is independent of its revision, of the model version it describes, and of
++  other contracts' versions.
++- The v1 schemas are fixed. Adding, removing or redefining a field, an enum value
++  or a rule needs a new `schemaVersion` and new schema files. Text and
++  documentation fixes do not.
++- Readers reject versions, record types and fields they do not know. They never
++  drop them or fall back.
++- A later version keeps v1 validation available and never reinterprets v1
++  records. Conversion is explicit and creates a new revision.
++- Job 1's contracts are unchanged. An Artifact Reference or Verification Result
++  is not a canonical record, and v1 records reuse Job 1's v1 definitions.
++
++## Not in v1
++
++Times, actors and reasons for a change, derivation and other version or artifact
++lineage, epistemic status, disclosure classification, manifests, and versions
++whose model is unresolved. The architecture describes these; they need later
++contracts.
++
++## Example
++
++```json
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "source",
++    "sourceId": "urn:tessera:source:5c0e6a0e-1f0b-4c55-9a3e-0d6a2f1b7c11",
++    "revisionId": "urn:tessera:revision:0b9d3c52-6a87-4f0e-8d15-7e2c94a1f301",
++    "sourceType": "repository",
++    "name": "Example repository"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:8f14e45f-ceea-467f-a8d1-91b3c0d7e522",
++    "revisionId": "urn:tessera:revision:1c8e4d63-7b98-4a1f-9e26-8f3da5b2e402",
++    "name": "Example Model"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model-version",
++    "modelVersionId": "urn:tessera:model-version:c9f0f895-fb98-4b91-99f5-1fd0297e2333",
++    "revisionId": "urn:tessera:revision:2d7f5e74-8ca9-4b2a-af37-9a4eb6c3d503",
++    "modelId": "urn:tessera:model:8f14e45f-ceea-467f-a8d1-91b3c0d7e522",
++    "versionLabel": "v1.0"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "artifact",
++    "artifactId": "example:config",
++    "revisionId": "urn:tessera:revision:3e606f85-9dba-4c3b-b048-ab5fc7d4c604",
++    "scope": "whole-file",
++    "fingerprints": [
++      {
++        "algorithm": "sha-256",
++        "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++      }
++    ],
++    "byteLength": 3,
++    "modelVersionIds": ["urn:tessera:model-version:c9f0f895-fb98-4b91-99f5-1fd0297e2333"],
++    "role": "configuration",
++    "sources": [
++      { "relation": "captured-from", "sourceId": "urn:tessera:source:5c0e6a0e-1f0b-4c55-9a3e-0d6a2f1b7c11" }
++    ]
++  }
++]
++```
+diff --git a/fixtures/canonical/README.md b/fixtures/canonical/README.md
+new file mode 100644
+index 0000000..99ebb01
+--- /dev/null
++++ b/fixtures/canonical/README.md
+@@ -0,0 +1,12 @@
++Fixtures for the canonical record validators in `src/contracts/canonical/`.
++Every identity, source and location is a fixture value; none is a real claim.
++The bytes described are UTF-8 `abc` and the empty file, as in `../references/`.
++
++- `model/`, `model-version/`, `artifact/`, `source/`: single records, each with
++  `valid/` and `invalid/`. The expected path and keyword of every invalid
++  record is listed in `test/canonical-records.test.mjs`.
++- `sets/`: arrays for `validateRecordSet`. The expected findings are listed in
++  `test/canonical-relationships.test.mjs`.
++- `json/invalid/`: JSON text that `JSON.parse` accepts but `decodeRecordJson`
++  must reject. A repeated name or a rounded number is lost once decoded, so
++  read these as text.
+diff --git a/fixtures/canonical/artifact/invalid/blank-id.json b/fixtures/canonical/artifact/invalid/blank-id.json
+new file mode 100644
+index 0000000..03c3244
+--- /dev/null
++++ b/fixtures/canonical/artifact/invalid/blank-id.json
+@@ -0,0 +1,15 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": " ",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "byteLength": 3,
++  "modelVersionIds": []
++}
+diff --git a/fixtures/canonical/artifact/invalid/duplicate-membership.json b/fixtures/canonical/artifact/invalid/duplicate-membership.json
+new file mode 100644
+index 0000000..506e714
+--- /dev/null
++++ b/fixtures/canonical/artifact/invalid/duplicate-membership.json
+@@ -0,0 +1,18 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "byteLength": 3,
++  "modelVersionIds": [
++    "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++    "urn:tessera:model-version:00000001-0000-4000-8000-000000000001"
++  ]
++}
+diff --git a/fixtures/canonical/artifact/invalid/missing-length.json b/fixtures/canonical/artifact/invalid/missing-length.json
+new file mode 100644
+index 0000000..5b031cb
+--- /dev/null
++++ b/fixtures/canonical/artifact/invalid/missing-length.json
+@@ -0,0 +1,14 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "modelVersionIds": []
++}
+diff --git a/fixtures/canonical/artifact/invalid/missing-revision.json b/fixtures/canonical/artifact/invalid/missing-revision.json
+new file mode 100644
+index 0000000..7d61831
+--- /dev/null
++++ b/fixtures/canonical/artifact/invalid/missing-revision.json
+@@ -0,0 +1,14 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "byteLength": 3,
++  "modelVersionIds": []
++}
+diff --git a/fixtures/canonical/artifact/invalid/missing-subject.json b/fixtures/canonical/artifact/invalid/missing-subject.json
+new file mode 100644
+index 0000000..4dd8fb8
+--- /dev/null
++++ b/fixtures/canonical/artifact/invalid/missing-subject.json
+@@ -0,0 +1,14 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "byteLength": 3,
++  "modelVersionIds": []
++}
+diff --git a/fixtures/canonical/artifact/invalid/negative-length.json b/fixtures/canonical/artifact/invalid/negative-length.json
+new file mode 100644
+index 0000000..3b1306b
+--- /dev/null
++++ b/fixtures/canonical/artifact/invalid/negative-length.json
+@@ -0,0 +1,15 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "byteLength": -1,
++  "modelVersionIds": []
++}
+diff --git a/fixtures/canonical/artifact/invalid/no-fingerprints.json b/fixtures/canonical/artifact/invalid/no-fingerprints.json
+new file mode 100644
+index 0000000..1b3935f
+--- /dev/null
++++ b/fixtures/canonical/artifact/invalid/no-fingerprints.json
+@@ -0,0 +1,10 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [],
++  "byteLength": 3,
++  "modelVersionIds": []
++}
+diff --git a/fixtures/canonical/artifact/invalid/null-optional.json b/fixtures/canonical/artifact/invalid/null-optional.json
+new file mode 100644
+index 0000000..66fab1b
+--- /dev/null
++++ b/fixtures/canonical/artifact/invalid/null-optional.json
+@@ -0,0 +1,16 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "byteLength": 3,
++  "modelVersionIds": [],
++  "description": null
++}
+diff --git a/fixtures/canonical/artifact/invalid/repeated-algorithm.json b/fixtures/canonical/artifact/invalid/repeated-algorithm.json
+new file mode 100644
+index 0000000..b23bd13
+--- /dev/null
++++ b/fixtures/canonical/artifact/invalid/repeated-algorithm.json
+@@ -0,0 +1,19 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    },
++    {
++      "algorithm": "sha-256",
++      "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
++    }
++  ],
++  "byteLength": 3,
++  "modelVersionIds": []
++}
+diff --git a/fixtures/canonical/artifact/invalid/self-predecessor.json b/fixtures/canonical/artifact/invalid/self-predecessor.json
+new file mode 100644
+index 0000000..8e51a2b
+--- /dev/null
++++ b/fixtures/canonical/artifact/invalid/self-predecessor.json
+@@ -0,0 +1,16 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "byteLength": 3,
++  "modelVersionIds": [],
++  "previousRevisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003"
++}
+diff --git a/fixtures/canonical/artifact/invalid/short-sha256.json b/fixtures/canonical/artifact/invalid/short-sha256.json
+new file mode 100644
+index 0000000..83cb5f9
+--- /dev/null
++++ b/fixtures/canonical/artifact/invalid/short-sha256.json
+@@ -0,0 +1,15 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ab"
++    }
++  ],
++  "byteLength": 3,
++  "modelVersionIds": []
++}
+diff --git a/fixtures/canonical/artifact/invalid/unknown-property.json b/fixtures/canonical/artifact/invalid/unknown-property.json
+new file mode 100644
+index 0000000..afb1a4e
+--- /dev/null
++++ b/fixtures/canonical/artifact/invalid/unknown-property.json
+@@ -0,0 +1,16 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "byteLength": 3,
++  "modelVersionIds": [],
++  "trusted": true
++}
+diff --git a/fixtures/canonical/artifact/invalid/uppercase-media-type.json b/fixtures/canonical/artifact/invalid/uppercase-media-type.json
+new file mode 100644
+index 0000000..c220f7c
+--- /dev/null
++++ b/fixtures/canonical/artifact/invalid/uppercase-media-type.json
+@@ -0,0 +1,16 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "byteLength": 3,
++  "modelVersionIds": [],
++  "mediaType": "Text/Plain"
++}
+diff --git a/fixtures/canonical/artifact/invalid/wrong-record-type.json b/fixtures/canonical/artifact/invalid/wrong-record-type.json
+new file mode 100644
+index 0000000..eb84478
+--- /dev/null
++++ b/fixtures/canonical/artifact/invalid/wrong-record-type.json
+@@ -0,0 +1,15 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "byteLength": 3,
++  "modelVersionIds": []
++}
+diff --git a/fixtures/canonical/artifact/invalid/wrong-version.json b/fixtures/canonical/artifact/invalid/wrong-version.json
+new file mode 100644
+index 0000000..bd2a418
+--- /dev/null
++++ b/fixtures/canonical/artifact/invalid/wrong-version.json
+@@ -0,0 +1,15 @@
++{
++  "schemaVersion": "2",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "byteLength": 3,
++  "modelVersionIds": []
++}
+diff --git a/fixtures/canonical/artifact/valid/empty-file.json b/fixtures/canonical/artifact/valid/empty-file.json
+new file mode 100644
+index 0000000..d17a659
+--- /dev/null
++++ b/fixtures/canonical/artifact/valid/empty-file.json
+@@ -0,0 +1,15 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:empty",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
++    }
++  ],
++  "byteLength": 0,
++  "modelVersionIds": []
++}
+diff --git a/fixtures/canonical/artifact/valid/full.json b/fixtures/canonical/artifact/valid/full.json
+new file mode 100644
+index 0000000..b369baf
+--- /dev/null
++++ b/fixtures/canonical/artifact/valid/full.json
+@@ -0,0 +1,34 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000013-0000-4000-8000-000000000013",
++  "previousRevisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    },
++    {
++      "algorithm": "sha-512",
++      "digest": "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"
++    }
++  ],
++  "byteLength": 3,
++  "modelVersionIds": [
++    "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++    "urn:tessera:model-version:00000002-0000-4000-8000-000000000002"
++  ],
++  "name": "abc.txt",
++  "description": "The three bytes abc.",
++  "mediaType": "text/plain",
++  "format": "text",
++  "role": "documentation",
++  "sources": [
++    {
++      "relation": "captured-from",
++      "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001"
++    }
++  ]
++}
+diff --git a/fixtures/canonical/artifact/valid/minimal.json b/fixtures/canonical/artifact/valid/minimal.json
+new file mode 100644
+index 0000000..e0f4ec1
+--- /dev/null
++++ b/fixtures/canonical/artifact/valid/minimal.json
+@@ -0,0 +1,15 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "byteLength": 3,
++  "modelVersionIds": []
++}
+diff --git a/fixtures/canonical/artifact/valid/unknown-length.json b/fixtures/canonical/artifact/valid/unknown-length.json
+new file mode 100644
+index 0000000..ef33b0f
+--- /dev/null
++++ b/fixtures/canonical/artifact/valid/unknown-length.json
+@@ -0,0 +1,15 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "byteLength": null,
++  "modelVersionIds": []
++}
+diff --git a/fixtures/canonical/json/invalid/duplicate-escaped-name.json b/fixtures/canonical/json/invalid/duplicate-escaped-name.json
+new file mode 100644
+index 0000000..3408352
+--- /dev/null
++++ b/fixtures/canonical/json/invalid/duplicate-escaped-name.json
+@@ -0,0 +1,8 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++  "n\u0061me": "First",
++  "name": "Fixture Model"
++}
+diff --git a/fixtures/canonical/json/invalid/duplicate-name.json b/fixtures/canonical/json/invalid/duplicate-name.json
+new file mode 100644
+index 0000000..6e2d5dd
+--- /dev/null
++++ b/fixtures/canonical/json/invalid/duplicate-name.json
+@@ -0,0 +1,8 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++  "name": "First",
++  "name": "Fixture Model"
++}
+diff --git a/fixtures/canonical/json/invalid/duplicate-nested-name.json b/fixtures/canonical/json/invalid/duplicate-nested-name.json
+new file mode 100644
+index 0000000..488e22f
+--- /dev/null
++++ b/fixtures/canonical/json/invalid/duplicate-nested-name.json
+@@ -0,0 +1,16 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-512",
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "byteLength": 3,
++  "modelVersionIds": []
++}
+diff --git a/fixtures/canonical/json/invalid/rounded-length.json b/fixtures/canonical/json/invalid/rounded-length.json
+new file mode 100644
+index 0000000..a267f06
+--- /dev/null
++++ b/fixtures/canonical/json/invalid/rounded-length.json
+@@ -0,0 +1,15 @@
++{
++  "schemaVersion": "1",
++  "recordType": "artifact",
++  "artifactId": "urn:tessera:fixture:abc",
++  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++  "scope": "whole-file",
++  "fingerprints": [
++    {
++      "algorithm": "sha-256",
++      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++    }
++  ],
++  "byteLength": 3.0000000000000001,
++  "modelVersionIds": []
++}
+diff --git a/fixtures/canonical/model-version/invalid/missing-model.json b/fixtures/canonical/model-version/invalid/missing-model.json
+new file mode 100644
+index 0000000..cd99268
+--- /dev/null
++++ b/fixtures/canonical/model-version/invalid/missing-model.json
+@@ -0,0 +1,6 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model-version",
++  "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002"
++}
+diff --git a/fixtures/canonical/model-version/invalid/missing-revision.json b/fixtures/canonical/model-version/invalid/missing-revision.json
+new file mode 100644
+index 0000000..5cf2340
+--- /dev/null
++++ b/fixtures/canonical/model-version/invalid/missing-revision.json
+@@ -0,0 +1,6 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model-version",
++  "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001"
++}
+diff --git a/fixtures/canonical/model-version/invalid/missing-subject.json b/fixtures/canonical/model-version/invalid/missing-subject.json
+new file mode 100644
+index 0000000..2e17e76
+--- /dev/null
++++ b/fixtures/canonical/model-version/invalid/missing-subject.json
+@@ -0,0 +1,6 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model-version",
++  "revisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001"
++}
+diff --git a/fixtures/canonical/model-version/invalid/null-optional.json b/fixtures/canonical/model-version/invalid/null-optional.json
+new file mode 100644
+index 0000000..30e1ad8
+--- /dev/null
++++ b/fixtures/canonical/model-version/invalid/null-optional.json
+@@ -0,0 +1,8 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model-version",
++  "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "description": null
++}
+diff --git a/fixtures/canonical/model-version/invalid/self-predecessor.json b/fixtures/canonical/model-version/invalid/self-predecessor.json
+new file mode 100644
+index 0000000..006f953
+--- /dev/null
++++ b/fixtures/canonical/model-version/invalid/self-predecessor.json
+@@ -0,0 +1,8 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model-version",
++  "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "previousRevisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002"
++}
+diff --git a/fixtures/canonical/model-version/invalid/trailing-newline-id.json b/fixtures/canonical/model-version/invalid/trailing-newline-id.json
+new file mode 100644
+index 0000000..5c4f0a2
+--- /dev/null
++++ b/fixtures/canonical/model-version/invalid/trailing-newline-id.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model-version",
++  "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001\n",
++  "revisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001"
++}
+diff --git a/fixtures/canonical/model-version/invalid/unknown-property.json b/fixtures/canonical/model-version/invalid/unknown-property.json
+new file mode 100644
+index 0000000..715528d
+--- /dev/null
++++ b/fixtures/canonical/model-version/invalid/unknown-property.json
+@@ -0,0 +1,8 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model-version",
++  "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "trusted": true
++}
+diff --git a/fixtures/canonical/model-version/invalid/uppercase-id.json b/fixtures/canonical/model-version/invalid/uppercase-id.json
+new file mode 100644
+index 0000000..2f62324
+--- /dev/null
++++ b/fixtures/canonical/model-version/invalid/uppercase-id.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model-version",
++  "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-A000-000000000001",
++  "revisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001"
++}
+diff --git a/fixtures/canonical/model-version/invalid/wrong-kind-model.json b/fixtures/canonical/model-version/invalid/wrong-kind-model.json
+new file mode 100644
+index 0000000..a0eb2d2
+--- /dev/null
++++ b/fixtures/canonical/model-version/invalid/wrong-kind-model.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model-version",
++  "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
++  "modelId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001"
++}
+diff --git a/fixtures/canonical/model-version/invalid/wrong-record-type.json b/fixtures/canonical/model-version/invalid/wrong-record-type.json
+new file mode 100644
+index 0000000..cb80156
+--- /dev/null
++++ b/fixtures/canonical/model-version/invalid/wrong-record-type.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001"
++}
+diff --git a/fixtures/canonical/model-version/invalid/wrong-version.json b/fixtures/canonical/model-version/invalid/wrong-version.json
+new file mode 100644
+index 0000000..b6ea12d
+--- /dev/null
++++ b/fixtures/canonical/model-version/invalid/wrong-version.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "2",
++  "recordType": "model-version",
++  "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001"
++}
+diff --git a/fixtures/canonical/model-version/valid/full.json b/fixtures/canonical/model-version/valid/full.json
+new file mode 100644
+index 0000000..9c693c8
+--- /dev/null
++++ b/fixtures/canonical/model-version/valid/full.json
+@@ -0,0 +1,16 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model-version",
++  "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000012-0000-4000-8000-000000000012",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "previousRevisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
++  "versionLabel": "v1.0",
++  "description": "The label is the publisher's own.",
++  "sources": [
++    {
++      "relation": "published-at",
++      "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001"
++    }
++  ]
++}
+diff --git a/fixtures/canonical/model-version/valid/minimal.json b/fixtures/canonical/model-version/valid/minimal.json
+new file mode 100644
+index 0000000..17f313a
+--- /dev/null
++++ b/fixtures/canonical/model-version/valid/minimal.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model-version",
++  "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001"
++}
+diff --git a/fixtures/canonical/model/invalid/blank-name.json b/fixtures/canonical/model/invalid/blank-name.json
+new file mode 100644
+index 0000000..5fa84d9
+--- /dev/null
++++ b/fixtures/canonical/model/invalid/blank-name.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++  "name": " \t"
++}
+diff --git a/fixtures/canonical/model/invalid/empty-sources.json b/fixtures/canonical/model/invalid/empty-sources.json
+new file mode 100644
+index 0000000..c61c099
+--- /dev/null
++++ b/fixtures/canonical/model/invalid/empty-sources.json
+@@ -0,0 +1,8 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++  "name": "Fixture Model",
++  "sources": []
++}
+diff --git a/fixtures/canonical/model/invalid/missing-revision.json b/fixtures/canonical/model/invalid/missing-revision.json
+new file mode 100644
+index 0000000..c955736
+--- /dev/null
++++ b/fixtures/canonical/model/invalid/missing-revision.json
+@@ -0,0 +1,6 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "name": "Fixture Model"
++}
+diff --git a/fixtures/canonical/model/invalid/missing-subject.json b/fixtures/canonical/model/invalid/missing-subject.json
+new file mode 100644
+index 0000000..87d14ae
+--- /dev/null
++++ b/fixtures/canonical/model/invalid/missing-subject.json
+@@ -0,0 +1,6 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++  "name": "Fixture Model"
++}
+diff --git a/fixtures/canonical/model/invalid/null-optional.json b/fixtures/canonical/model/invalid/null-optional.json
+new file mode 100644
+index 0000000..6ac3b58
+--- /dev/null
++++ b/fixtures/canonical/model/invalid/null-optional.json
+@@ -0,0 +1,8 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++  "name": "Fixture Model",
++  "description": null
++}
+diff --git a/fixtures/canonical/model/invalid/self-predecessor.json b/fixtures/canonical/model/invalid/self-predecessor.json
+new file mode 100644
+index 0000000..99976eb
+--- /dev/null
++++ b/fixtures/canonical/model/invalid/self-predecessor.json
+@@ -0,0 +1,8 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++  "name": "Fixture Model",
++  "previousRevisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001"
++}
+diff --git a/fixtures/canonical/model/invalid/trailing-newline-id.json b/fixtures/canonical/model/invalid/trailing-newline-id.json
+new file mode 100644
+index 0000000..1372a50
+--- /dev/null
++++ b/fixtures/canonical/model/invalid/trailing-newline-id.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001\n",
++  "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++  "name": "Fixture Model"
++}
+diff --git a/fixtures/canonical/model/invalid/unknown-property.json b/fixtures/canonical/model/invalid/unknown-property.json
+new file mode 100644
+index 0000000..5664720
+--- /dev/null
++++ b/fixtures/canonical/model/invalid/unknown-property.json
+@@ -0,0 +1,8 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++  "name": "Fixture Model",
++  "trusted": true
++}
+diff --git a/fixtures/canonical/model/invalid/unknown-relation.json b/fixtures/canonical/model/invalid/unknown-relation.json
+new file mode 100644
+index 0000000..30348d9
+--- /dev/null
++++ b/fixtures/canonical/model/invalid/unknown-relation.json
+@@ -0,0 +1,13 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++  "name": "Fixture Model",
++  "sources": [
++    {
++      "relation": "related-to",
++      "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001"
++    }
++  ]
++}
+diff --git a/fixtures/canonical/model/invalid/uppercase-id.json b/fixtures/canonical/model/invalid/uppercase-id.json
+new file mode 100644
+index 0000000..c5b9b53
+--- /dev/null
++++ b/fixtures/canonical/model/invalid/uppercase-id.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "modelId": "urn:tessera:model:00000001-0000-4000-A000-000000000001",
++  "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++  "name": "Fixture Model"
++}
+diff --git a/fixtures/canonical/model/invalid/wrong-record-type.json b/fixtures/canonical/model/invalid/wrong-record-type.json
+new file mode 100644
+index 0000000..6b94051
+--- /dev/null
++++ b/fixtures/canonical/model/invalid/wrong-record-type.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "1",
++  "recordType": "source",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++  "name": "Fixture Model"
++}
+diff --git a/fixtures/canonical/model/invalid/wrong-version.json b/fixtures/canonical/model/invalid/wrong-version.json
+new file mode 100644
+index 0000000..8813319
+--- /dev/null
++++ b/fixtures/canonical/model/invalid/wrong-version.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "2",
++  "recordType": "model",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++  "name": "Fixture Model"
++}
+diff --git a/fixtures/canonical/model/valid/full.json b/fixtures/canonical/model/valid/full.json
+new file mode 100644
+index 0000000..75b34d4
+--- /dev/null
++++ b/fixtures/canonical/model/valid/full.json
+@@ -0,0 +1,22 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000011-0000-4000-8000-000000000011",
++  "previousRevisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++  "name": "Fixture Model (renamed) α",
++  "alternativeNames": [
++    "Fixture Model"
++  ],
++  "description": "A renamed lineage keeps its modelId.",
++  "sources": [
++    {
++      "relation": "asserted-by",
++      "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001"
++    },
++    {
++      "relation": "published-at",
++      "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001"
++    }
++  ]
++}
+diff --git a/fixtures/canonical/model/valid/minimal.json b/fixtures/canonical/model/valid/minimal.json
+new file mode 100644
+index 0000000..df57a58
+--- /dev/null
++++ b/fixtures/canonical/model/valid/minimal.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++  "name": "Fixture Model"
++}
+diff --git a/fixtures/canonical/sets/invalid/artifact-id-is-revision-id.json b/fixtures/canonical/sets/invalid/artifact-id-is-revision-id.json
+new file mode 100644
+index 0000000..3af2159
+--- /dev/null
++++ b/fixtures/canonical/sets/invalid/artifact-id-is-revision-id.json
+@@ -0,0 +1,24 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "artifact",
++    "artifactId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++    "scope": "whole-file",
++    "fingerprints": [
++      {
++        "algorithm": "sha-256",
++        "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++      }
++    ],
++    "byteLength": 3,
++    "modelVersionIds": []
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++    "name": "Fixture Model"
++  }
++]
+diff --git a/fixtures/canonical/sets/invalid/dangling-model-version.json b/fixtures/canonical/sets/invalid/dangling-model-version.json
+new file mode 100644
+index 0000000..edb21b1
+--- /dev/null
++++ b/fixtures/canonical/sets/invalid/dangling-model-version.json
+@@ -0,0 +1,19 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "artifact",
++    "artifactId": "urn:tessera:fixture:abc",
++    "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++    "scope": "whole-file",
++    "fingerprints": [
++      {
++        "algorithm": "sha-256",
++        "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++      }
++    ],
++    "byteLength": 3,
++    "modelVersionIds": [
++      "urn:tessera:model-version:00000009-0000-4000-8000-000000000009"
++    ]
++  }
++]
+diff --git a/fixtures/canonical/sets/invalid/dangling-model.json b/fixtures/canonical/sets/invalid/dangling-model.json
+new file mode 100644
+index 0000000..32a72b9
+--- /dev/null
++++ b/fixtures/canonical/sets/invalid/dangling-model.json
+@@ -0,0 +1,9 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "model-version",
++    "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001"
++  }
++]
+diff --git a/fixtures/canonical/sets/invalid/dangling-predecessor.json b/fixtures/canonical/sets/invalid/dangling-predecessor.json
+new file mode 100644
+index 0000000..7540510
+--- /dev/null
++++ b/fixtures/canonical/sets/invalid/dangling-predecessor.json
+@@ -0,0 +1,10 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000024-0000-4000-8000-000000000024",
++    "name": "Renamed Fixture Model",
++    "previousRevisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001"
++  }
++]
+diff --git a/fixtures/canonical/sets/invalid/dangling-source.json b/fixtures/canonical/sets/invalid/dangling-source.json
+new file mode 100644
+index 0000000..d532a42
+--- /dev/null
++++ b/fixtures/canonical/sets/invalid/dangling-source.json
+@@ -0,0 +1,15 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++    "name": "Fixture Model",
++    "sources": [
++      {
++        "relation": "asserted-by",
++        "sourceId": "urn:tessera:source:00000009-0000-4000-8000-000000000009"
++      }
++    ]
++  }
++]
+diff --git a/fixtures/canonical/sets/invalid/duplicate-revision-id.json b/fixtures/canonical/sets/invalid/duplicate-revision-id.json
+new file mode 100644
+index 0000000..f6c3fe3
+--- /dev/null
++++ b/fixtures/canonical/sets/invalid/duplicate-revision-id.json
+@@ -0,0 +1,16 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++    "name": "Fixture Model"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "source",
++    "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++    "sourceType": "unknown"
++  }
++]
+diff --git a/fixtures/canonical/sets/invalid/duplicate-subject-id.json b/fixtures/canonical/sets/invalid/duplicate-subject-id.json
+new file mode 100644
+index 0000000..5fbc987
+--- /dev/null
++++ b/fixtures/canonical/sets/invalid/duplicate-subject-id.json
+@@ -0,0 +1,16 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++    "name": "Fixture Model"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000021-0000-4000-8000-000000000021",
++    "name": "Unlinked"
++  }
++]
+diff --git a/fixtures/canonical/sets/invalid/invalid-member.json b/fixtures/canonical/sets/invalid/invalid-member.json
+new file mode 100644
+index 0000000..fb1b949
+--- /dev/null
++++ b/fixtures/canonical/sets/invalid/invalid-member.json
+@@ -0,0 +1,17 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++    "name": "Fixture Model"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "source",
++    "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
++    "sourceType": "unknown",
++    "trusted": true
++  }
++]
+diff --git a/fixtures/canonical/sets/invalid/predecessor-cycle.json b/fixtures/canonical/sets/invalid/predecessor-cycle.json
+new file mode 100644
+index 0000000..4e3331f
+--- /dev/null
++++ b/fixtures/canonical/sets/invalid/predecessor-cycle.json
+@@ -0,0 +1,26 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++    "name": "Fixture Model",
++    "previousRevisionId": "urn:tessera:revision:00000026-0000-4000-8000-000000000026"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000024-0000-4000-8000-000000000024",
++    "name": "Renamed Fixture Model",
++    "previousRevisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000026-0000-4000-8000-000000000026",
++    "name": "Renamed Fixture Model",
++    "previousRevisionId": "urn:tessera:revision:00000024-0000-4000-8000-000000000024"
++  }
++]
+diff --git a/fixtures/canonical/sets/invalid/predecessor-is-subject.json b/fixtures/canonical/sets/invalid/predecessor-is-subject.json
+new file mode 100644
+index 0000000..8f57a20
+--- /dev/null
++++ b/fixtures/canonical/sets/invalid/predecessor-is-subject.json
+@@ -0,0 +1,25 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "artifact",
++    "artifactId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++    "scope": "whole-file",
++    "fingerprints": [
++      {
++        "algorithm": "sha-256",
++        "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++      }
++    ],
++    "byteLength": 3,
++    "modelVersionIds": []
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000024-0000-4000-8000-000000000024",
++    "name": "Renamed Fixture Model",
++    "previousRevisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001"
++  }
++]
+diff --git a/fixtures/canonical/sets/invalid/predecessor-of-other-subject.json b/fixtures/canonical/sets/invalid/predecessor-of-other-subject.json
+new file mode 100644
+index 0000000..8410658
+--- /dev/null
++++ b/fixtures/canonical/sets/invalid/predecessor-of-other-subject.json
+@@ -0,0 +1,17 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++    "name": "Fixture Model"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000002-0000-4000-8000-000000000002",
++    "revisionId": "urn:tessera:revision:00000021-0000-4000-8000-000000000021",
++    "name": "Fixture Model",
++    "previousRevisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001"
++  }
++]
+diff --git a/fixtures/canonical/sets/invalid/subject-of-two-kinds.json b/fixtures/canonical/sets/invalid/subject-of-two-kinds.json
+new file mode 100644
+index 0000000..a2770dd
+--- /dev/null
++++ b/fixtures/canonical/sets/invalid/subject-of-two-kinds.json
+@@ -0,0 +1,24 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++    "name": "Fixture Model"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "artifact",
++    "artifactId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++    "scope": "whole-file",
++    "fingerprints": [
++      {
++        "algorithm": "sha-256",
++        "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++      }
++    ],
++    "byteLength": 3,
++    "modelVersionIds": []
++  }
++]
+diff --git a/fixtures/canonical/sets/invalid/wrong-kind-model.json b/fixtures/canonical/sets/invalid/wrong-kind-model.json
+new file mode 100644
+index 0000000..22190ba
+--- /dev/null
++++ b/fixtures/canonical/sets/invalid/wrong-kind-model.json
+@@ -0,0 +1,24 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "artifact",
++    "artifactId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++    "scope": "whole-file",
++    "fingerprints": [
++      {
++        "algorithm": "sha-256",
++        "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++      }
++    ],
++    "byteLength": 3,
++    "modelVersionIds": []
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model-version",
++    "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001"
++  }
++]
+diff --git a/fixtures/canonical/sets/invalid/wrong-kind-predecessor.json b/fixtures/canonical/sets/invalid/wrong-kind-predecessor.json
+new file mode 100644
+index 0000000..f2c5a6f
+--- /dev/null
++++ b/fixtures/canonical/sets/invalid/wrong-kind-predecessor.json
+@@ -0,0 +1,17 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "source",
++    "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
++    "sourceType": "unknown"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++    "name": "Fixture Model",
++    "previousRevisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004"
++  }
++]
+diff --git a/fixtures/canonical/sets/valid/empty.json b/fixtures/canonical/sets/valid/empty.json
+new file mode 100644
+index 0000000..fe51488
+--- /dev/null
++++ b/fixtures/canonical/sets/valid/empty.json
+@@ -0,0 +1 @@
++[]
+diff --git a/fixtures/canonical/sets/valid/forked-revisions.json b/fixtures/canonical/sets/valid/forked-revisions.json
+new file mode 100644
+index 0000000..081a99d
+--- /dev/null
++++ b/fixtures/canonical/sets/valid/forked-revisions.json
+@@ -0,0 +1,25 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++    "name": "Fixture Model"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000024-0000-4000-8000-000000000024",
++    "name": "Renamed Fixture Model",
++    "previousRevisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000025-0000-4000-8000-000000000025",
++    "name": "Another rename",
++    "previousRevisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001"
++  }
++]
+diff --git a/fixtures/canonical/sets/valid/related.json b/fixtures/canonical/sets/valid/related.json
+new file mode 100644
+index 0000000..75dca93
+--- /dev/null
++++ b/fixtures/canonical/sets/valid/related.json
+@@ -0,0 +1,94 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "artifact",
++    "artifactId": "urn:tessera:fixture:abc",
++    "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++    "scope": "whole-file",
++    "fingerprints": [
++      {
++        "algorithm": "sha-256",
++        "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++      }
++    ],
++    "byteLength": 3,
++    "modelVersionIds": [
++      "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++      "urn:tessera:model-version:00000002-0000-4000-8000-000000000002"
++    ],
++    "sources": [
++      {
++        "relation": "captured-from",
++        "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001"
++      }
++    ]
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "artifact",
++    "artifactId": "urn:tessera:fixture:abc-independent",
++    "revisionId": "urn:tessera:revision:00000023-0000-4000-8000-000000000023",
++    "scope": "whole-file",
++    "fingerprints": [
++      {
++        "algorithm": "sha-256",
++        "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++      }
++    ],
++    "byteLength": 3,
++    "modelVersionIds": [
++      "urn:tessera:model-version:00000001-0000-4000-8000-000000000001"
++    ]
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000024-0000-4000-8000-000000000024",
++    "name": "Renamed Fixture Model",
++    "previousRevisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model-version",
++    "modelVersionId": "urn:tessera:model-version:00000002-0000-4000-8000-000000000002",
++    "revisionId": "urn:tessera:revision:00000022-0000-4000-8000-000000000022",
++    "modelId": "urn:tessera:model:00000002-0000-4000-8000-000000000002",
++    "versionLabel": "v1.0"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model-version",
++    "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "versionLabel": "v1.0",
++    "sources": [
++      {
++        "relation": "published-at",
++        "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001"
++      }
++    ]
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000002-0000-4000-8000-000000000002",
++    "revisionId": "urn:tessera:revision:00000021-0000-4000-8000-000000000021",
++    "name": "Fixture Model"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "model",
++    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
++    "name": "Fixture Model"
++  },
++  {
++    "schemaVersion": "1",
++    "recordType": "source",
++    "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
++    "revisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
++    "sourceType": "unknown"
++  }
++]
+diff --git a/fixtures/canonical/sets/valid/unattached-artifact.json b/fixtures/canonical/sets/valid/unattached-artifact.json
+new file mode 100644
+index 0000000..93985da
+--- /dev/null
++++ b/fixtures/canonical/sets/valid/unattached-artifact.json
+@@ -0,0 +1,17 @@
++[
++  {
++    "schemaVersion": "1",
++    "recordType": "artifact",
++    "artifactId": "urn:tessera:fixture:abc",
++    "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
++    "scope": "whole-file",
++    "fingerprints": [
++      {
++        "algorithm": "sha-256",
++        "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++      }
++    ],
++    "byteLength": 3,
++    "modelVersionIds": []
++  }
++]
+diff --git a/fixtures/canonical/source/invalid/missing-revision.json b/fixtures/canonical/source/invalid/missing-revision.json
+new file mode 100644
+index 0000000..c2077be
+--- /dev/null
++++ b/fixtures/canonical/source/invalid/missing-revision.json
+@@ -0,0 +1,6 @@
++{
++  "schemaVersion": "1",
++  "recordType": "source",
++  "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
++  "sourceType": "unknown"
++}
+diff --git a/fixtures/canonical/source/invalid/missing-subject.json b/fixtures/canonical/source/invalid/missing-subject.json
+new file mode 100644
+index 0000000..8626dfe
+--- /dev/null
++++ b/fixtures/canonical/source/invalid/missing-subject.json
+@@ -0,0 +1,6 @@
++{
++  "schemaVersion": "1",
++  "recordType": "source",
++  "revisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
++  "sourceType": "unknown"
++}
+diff --git a/fixtures/canonical/source/invalid/null-optional.json b/fixtures/canonical/source/invalid/null-optional.json
+new file mode 100644
+index 0000000..47b73b2
+--- /dev/null
++++ b/fixtures/canonical/source/invalid/null-optional.json
+@@ -0,0 +1,8 @@
++{
++  "schemaVersion": "1",
++  "recordType": "source",
++  "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
++  "sourceType": "unknown",
++  "description": null
++}
+diff --git a/fixtures/canonical/source/invalid/self-predecessor.json b/fixtures/canonical/source/invalid/self-predecessor.json
+new file mode 100644
+index 0000000..73a18dc
+--- /dev/null
++++ b/fixtures/canonical/source/invalid/self-predecessor.json
+@@ -0,0 +1,8 @@
++{
++  "schemaVersion": "1",
++  "recordType": "source",
++  "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
++  "sourceType": "unknown",
++  "previousRevisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004"
++}
+diff --git a/fixtures/canonical/source/invalid/trailing-newline-id.json b/fixtures/canonical/source/invalid/trailing-newline-id.json
+new file mode 100644
+index 0000000..31a3d9b
+--- /dev/null
++++ b/fixtures/canonical/source/invalid/trailing-newline-id.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "1",
++  "recordType": "source",
++  "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001\n",
++  "revisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
++  "sourceType": "unknown"
++}
+diff --git a/fixtures/canonical/source/invalid/unknown-property.json b/fixtures/canonical/source/invalid/unknown-property.json
+new file mode 100644
+index 0000000..5fee94b
+--- /dev/null
++++ b/fixtures/canonical/source/invalid/unknown-property.json
+@@ -0,0 +1,8 @@
++{
++  "schemaVersion": "1",
++  "recordType": "source",
++  "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
++  "sourceType": "unknown",
++  "trusted": true
++}
+diff --git a/fixtures/canonical/source/invalid/unknown-source-type.json b/fixtures/canonical/source/invalid/unknown-source-type.json
+new file mode 100644
+index 0000000..030e6f3
+--- /dev/null
++++ b/fixtures/canonical/source/invalid/unknown-source-type.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "1",
++  "recordType": "source",
++  "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
++  "sourceType": "rumour"
++}
+diff --git a/fixtures/canonical/source/invalid/uppercase-id.json b/fixtures/canonical/source/invalid/uppercase-id.json
+new file mode 100644
+index 0000000..c0a11e8
+--- /dev/null
++++ b/fixtures/canonical/source/invalid/uppercase-id.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "1",
++  "recordType": "source",
++  "sourceId": "urn:tessera:source:00000001-0000-4000-A000-000000000001",
++  "revisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
++  "sourceType": "unknown"
++}
+diff --git a/fixtures/canonical/source/invalid/wrong-record-type.json b/fixtures/canonical/source/invalid/wrong-record-type.json
+new file mode 100644
+index 0000000..6dd9e37
+--- /dev/null
++++ b/fixtures/canonical/source/invalid/wrong-record-type.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "1",
++  "recordType": "model",
++  "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
++  "sourceType": "unknown"
++}
+diff --git a/fixtures/canonical/source/invalid/wrong-version.json b/fixtures/canonical/source/invalid/wrong-version.json
+new file mode 100644
+index 0000000..40097f9
+--- /dev/null
++++ b/fixtures/canonical/source/invalid/wrong-version.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "2",
++  "recordType": "source",
++  "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
++  "sourceType": "unknown"
++}
+diff --git a/fixtures/canonical/source/valid/full.json b/fixtures/canonical/source/valid/full.json
+new file mode 100644
+index 0000000..5902aaa
+--- /dev/null
++++ b/fixtures/canonical/source/valid/full.json
+@@ -0,0 +1,11 @@
++{
++  "schemaVersion": "1",
++  "recordType": "source",
++  "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000014-0000-4000-8000-000000000014",
++  "sourceType": "repository",
++  "previousRevisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
++  "name": "Fixture repository",
++  "description": "Asserted, not verified.",
++  "location": "https://example.invalid/fixture"
++}
+diff --git a/fixtures/canonical/source/valid/minimal.json b/fixtures/canonical/source/valid/minimal.json
+new file mode 100644
+index 0000000..1f1a152
+--- /dev/null
++++ b/fixtures/canonical/source/valid/minimal.json
+@@ -0,0 +1,7 @@
++{
++  "schemaVersion": "1",
++  "recordType": "source",
++  "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
++  "revisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
++  "sourceType": "unknown"
++}
+diff --git a/schemas/artifact-record.v1.schema.json b/schemas/artifact-record.v1.schema.json
+new file mode 100644
+index 0000000..572d017
+--- /dev/null
++++ b/schemas/artifact-record.v1.schema.json
+@@ -0,0 +1,52 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "$id": "https://github.com/khaed1/Tessera/schemas/artifact-record.v1.schema.json",
++  "title": "Artifact Record v1",
++  "$comment": "After structural validation, previousRevisionId must differ from revisionId and no two fingerprints may have the same algorithm.",
++  "description": "One revision of the record for a specific digital object. Fingerprints and length are assertions, not verification findings.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["schemaVersion", "recordType", "artifactId", "revisionId", "scope", "fingerprints", "byteLength", "modelVersionIds"],
++  "properties": {
++    "schemaVersion": { "const": "1" },
++    "recordType": { "const": "artifact" },
++    "artifactId": { "$ref": "artifact-reference.v1.schema.json#/properties/artifactId" },
++    "revisionId": { "$ref": "record-common.v1.schema.json#/$defs/revisionId" },
++    "previousRevisionId": { "$ref": "record-common.v1.schema.json#/$defs/revisionId" },
++    "scope": { "$ref": "artifact-reference.v1.schema.json#/properties/scope" },
++    "fingerprints": {
++      "description": "Content Fingerprint Assertions over the stated scope, at most one for each algorithm.",
++      "type": "array",
++      "minItems": 1,
++      "items": { "$ref": "artifact-reference.v1.schema.json#/properties/fingerprint" }
++    },
++    "byteLength": {
++      "description": "Bytes in the stated scope. Null is unknown; zero is a known empty byte sequence.",
++      "type": ["integer", "null"],
++      "minimum": 0,
++      "maximum": 9007199254740991
++    },
++    "modelVersionIds": {
++      "description": "The model versions this artifact belongs to. Empty when no membership is asserted.",
++      "type": "array",
++      "uniqueItems": true,
++      "items": { "type": "string", "$ref": "record-common.v1.schema.json#/$defs/modelVersionId" }
++    },
++    "name": {
++      "$ref": "record-common.v1.schema.json#/$defs/text",
++      "description": "Descriptive, such as a filename. It does not identify the artifact."
++    },
++    "description": { "$ref": "record-common.v1.schema.json#/$defs/text" },
++    "mediaType": {
++      "description": "Lowercase type/subtype without parameters.",
++      "type": "string",
++      "pattern": "^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}(?![\\s\\S])"
++    },
++    "format": {
++      "$ref": "record-common.v1.schema.json#/$defs/text",
++      "description": "Asserted file format, such as safetensors."
++    },
++    "role": { "enum": ["weights", "tokenizer", "configuration", "adapter", "code", "documentation", "dataset", "other"] },
++    "sources": { "$ref": "record-common.v1.schema.json#/$defs/sources" }
++  }
++}
+diff --git a/schemas/model-record.v1.schema.json b/schemas/model-record.v1.schema.json
+new file mode 100644
+index 0000000..4ff10ef
+--- /dev/null
++++ b/schemas/model-record.v1.schema.json
+@@ -0,0 +1,26 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "$id": "https://github.com/khaed1/Tessera/schemas/model-record.v1.schema.json",
++  "title": "Model Record v1",
++  "$comment": "After structural validation, previousRevisionId must differ from revisionId.",
++  "description": "One revision of a continuing model lineage. Names describe the model; only modelId identifies it.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["schemaVersion", "recordType", "modelId", "revisionId", "name"],
++  "properties": {
++    "schemaVersion": { "const": "1" },
++    "recordType": { "const": "model" },
++    "modelId": { "$ref": "record-common.v1.schema.json#/$defs/modelId" },
++    "revisionId": { "$ref": "record-common.v1.schema.json#/$defs/revisionId" },
++    "previousRevisionId": { "$ref": "record-common.v1.schema.json#/$defs/revisionId" },
++    "name": { "$ref": "record-common.v1.schema.json#/$defs/text" },
++    "alternativeNames": {
++      "type": "array",
++      "minItems": 1,
++      "uniqueItems": true,
++      "items": { "type": "string", "$ref": "record-common.v1.schema.json#/$defs/text" }
++    },
++    "description": { "$ref": "record-common.v1.schema.json#/$defs/text" },
++    "sources": { "$ref": "record-common.v1.schema.json#/$defs/sources" }
++  }
++}
+diff --git a/schemas/model-version-record.v1.schema.json b/schemas/model-version-record.v1.schema.json
+new file mode 100644
+index 0000000..ade122c
+--- /dev/null
++++ b/schemas/model-version-record.v1.schema.json
+@@ -0,0 +1,27 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "$id": "https://github.com/khaed1/Tessera/schemas/model-version-record.v1.schema.json",
++  "title": "Model Version Record v1",
++  "$comment": "After structural validation, previousRevisionId must differ from revisionId.",
++  "description": "One revision of the record for a distinct version of one model. The record revision is independent of the model version it describes.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["schemaVersion", "recordType", "modelVersionId", "revisionId", "modelId"],
++  "properties": {
++    "schemaVersion": { "const": "1" },
++    "recordType": { "const": "model-version" },
++    "modelVersionId": { "$ref": "record-common.v1.schema.json#/$defs/modelVersionId" },
++    "revisionId": { "$ref": "record-common.v1.schema.json#/$defs/revisionId" },
++    "previousRevisionId": { "$ref": "record-common.v1.schema.json#/$defs/revisionId" },
++    "modelId": {
++      "$ref": "record-common.v1.schema.json#/$defs/modelId",
++      "description": "The model this version belongs to."
++    },
++    "versionLabel": {
++      "$ref": "record-common.v1.schema.json#/$defs/text",
++      "description": "The publisher's label. It is not unique, even within one model."
++    },
++    "description": { "$ref": "record-common.v1.schema.json#/$defs/text" },
++    "sources": { "$ref": "record-common.v1.schema.json#/$defs/sources" }
++  }
++}
+diff --git a/schemas/record-common.v1.schema.json b/schemas/record-common.v1.schema.json
+new file mode 100644
+index 0000000..16eec41
+--- /dev/null
++++ b/schemas/record-common.v1.schema.json
+@@ -0,0 +1,47 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "$id": "https://github.com/khaed1/Tessera/schemas/record-common.v1.schema.json",
++  "title": "Canonical Record Common Definitions v1",
++  "description": "Definitions shared by the v1 record schemas. Register this document by $id with a validator; $ids are identifiers, never network endpoints.",
++  "$defs": {
++    "modelId": {
++      "description": "urn:tessera:<kind>:<lowercase UUIDv4>. In this and the other identifiers, the absolute-end assertion also rejects a final newline.",
++      "type": "string",
++      "pattern": "^urn:tessera:model:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?![\\s\\S])"
++    },
++    "modelVersionId": {
++      "type": "string",
++      "pattern": "^urn:tessera:model-version:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?![\\s\\S])"
++    },
++    "sourceId": {
++      "type": "string",
++      "pattern": "^urn:tessera:source:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?![\\s\\S])"
++    },
++    "revisionId": {
++      "description": "Identifies one immutable record content, whatever its subject.",
++      "type": "string",
++      "pattern": "^urn:tessera:revision:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?![\\s\\S])"
++    },
++    "text": {
++      "description": "Nonblank text, preserved exactly and never used as an identity key.",
++      "type": "string",
++      "minLength": 1,
++      "pattern": "\\S"
++    },
++    "sources": {
++      "description": "Typed references to the Source Records behind this record. Omitted, never empty, when none are supplied.",
++      "type": "array",
++      "minItems": 1,
++      "uniqueItems": true,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": ["relation", "sourceId"],
++        "properties": {
++          "relation": { "enum": ["asserted-by", "published-at", "captured-from", "copied-from", "observed-by"] },
++          "sourceId": { "$ref": "#/$defs/sourceId" }
++        }
++      }
++    }
++  }
++}
+diff --git a/schemas/source-record.v1.schema.json b/schemas/source-record.v1.schema.json
+new file mode 100644
+index 0000000..2c9c46a
+--- /dev/null
++++ b/schemas/source-record.v1.schema.json
+@@ -0,0 +1,29 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "$id": "https://github.com/khaed1/Tessera/schemas/source-record.v1.schema.json",
++  "title": "Source Record v1",
++  "$comment": "After structural validation, previousRevisionId must differ from revisionId.",
++  "description": "One revision of the record for an origin or channel. It asserts neither a verified real-world identity nor trust.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["schemaVersion", "recordType", "sourceId", "revisionId", "sourceType"],
++  "properties": {
++    "schemaVersion": { "const": "1" },
++    "recordType": { "const": "source" },
++    "sourceId": { "$ref": "record-common.v1.schema.json#/$defs/sourceId" },
++    "revisionId": { "$ref": "record-common.v1.schema.json#/$defs/revisionId" },
++    "previousRevisionId": { "$ref": "record-common.v1.schema.json#/$defs/revisionId" },
++    "sourceType": {
++      "enum": ["person", "organization", "publisher-account", "repository", "website", "device", "operator", "software-tool", "dataset", "external-service", "evidence-record", "unknown"]
++    },
++    "name": {
++      "$ref": "record-common.v1.schema.json#/$defs/text",
++      "description": "Asserted name or pseudonym. Omit it for an anonymous source."
++    },
++    "description": { "$ref": "record-common.v1.schema.json#/$defs/text" },
++    "location": {
++      "$ref": "record-common.v1.schema.json#/$defs/text",
++      "description": "Opaque location or channel. It is never resolved and must not contain credentials."
++    }
++  }
++}
+diff --git a/src/contracts/canonical/index.ts b/src/contracts/canonical/index.ts
+new file mode 100644
+index 0000000..84dd9eb
+--- /dev/null
++++ b/src/contracts/canonical/index.ts
+@@ -0,0 +1,13 @@
++/** Canonical records v1. See docs/contracts/records.md. */
++export {
++  RECORD_SCHEMA_VERSION, RecordValidationError,
++  parseArtifactRecord, parseCanonicalRecord, parseModelRecord, parseModelVersionRecord, parseSourceRecord,
++  validateArtifactRecord, validateCanonicalRecord, validateModelRecord, validateModelVersionRecord, validateSourceRecord,
++} from "./records.js";
++export type {
++  ArtifactRecord, ArtifactRole, CanonicalRecord, ModelId, ModelRecord, ModelVersionId, ModelVersionRecord,
++  RecordContractName, RecordType, RevisionId, SourceId, SourceRecord, SourceReference, SourceRelation, SourceType,
++} from "./records.js";
++export { parseRecordSet, validateRecordSet } from "./record-set.js";
++export { decodeRecordJson } from "./json.js";
++export { parseVerificationResultFor, projectArtifactReference, validateVerificationResultFor } from "./integrity.js";
+diff --git a/src/contracts/canonical/integrity.ts b/src/contracts/canonical/integrity.ts
+new file mode 100644
+index 0000000..d0855a4
+--- /dev/null
++++ b/src/contracts/canonical/integrity.ts
+@@ -0,0 +1,54 @@
++import {
++  parseArtifactReference, validateVerificationResult,
++  type ArtifactReference, type ValidationIssue, type ValidationResult, type VerificationResult,
++} from "../index.js";
++import { parseArtifactRecord, RecordValidationError, ruleIssue, unwrap, type ArtifactRecord } from "./records.js";
++
++/**
++ * Project the record's assertion for one exact algorithm name to a Job 1
++ * Artifact Reference. Throws RecordValidationError if the record is invalid,
++ * has no such assertion, or has an unknown byteLength, which a reference
++ * cannot express.
++ */
++export function projectArtifactReference(record: ArtifactRecord, algorithm: string): ArtifactReference {
++  const { artifactId, scope, fingerprints, byteLength } = parseArtifactRecord(record);
++  const fingerprint = fingerprints.find((assertion) => assertion.algorithm === algorithm);
++  const errors: ValidationIssue[] = [];
++  if (!fingerprint) {
++    errors.push(ruleIssue("/fingerprints", "consistency", "has no assertion for the requested algorithm", { algorithm }));
++  }
++  if (byteLength === null) {
++    errors.push(ruleIssue("/byteLength", "consistency", "must be known to form an Artifact Reference"));
++  }
++  if (!fingerprint || byteLength === null) throw new RecordValidationError("ArtifactRecord", errors);
++  return parseArtifactReference({ schemaVersion: "1", artifactId, scope, fingerprint: { ...fingerprint }, byteLength });
++}
++
++/**
++ * Accept a Job 1 Verification Result only as a finding about this record: it
++ * must pass Job 1's validator, then name the record's artifactId, scope, one
++ * asserted algorithm with its digest, and the known byteLength. Acceptance is
++ * not a match; read the outcome. Throws if the record itself is invalid.
++ */
++export function validateVerificationResultFor(record: ArtifactRecord, value: unknown): ValidationResult<VerificationResult> {
++  const { artifactId, scope, fingerprints, byteLength } = parseArtifactRecord(record);
++  const result = validateVerificationResult(value);
++  if (!result.valid) return result;
++  const { algorithm, expected } = result.value;
++  const errors: ValidationIssue[] = [];
++  function reject(path: string, message: string) {
++    errors.push(ruleIssue(path, "record-mismatch", message));
++  }
++  if (result.value.artifactId !== artifactId) reject("/artifactId", "must equal the record's artifactId");
++  if (result.value.scope !== scope) reject("/scope", "must equal the record's scope");
++  const fingerprint = fingerprints.find((assertion) => assertion.algorithm === algorithm);
++  if (!fingerprint) reject("/algorithm", "must be asserted by the record");
++  else if (expected.digest !== fingerprint.digest) reject("/expected/digest", "must equal the record's asserted digest");
++  if (byteLength === null) reject("/expected/byteLength", "cannot be matched: the record's byteLength is unknown");
++  else if (expected.byteLength !== byteLength) reject("/expected/byteLength", "must equal the record's byteLength");
++  return errors.length ? { valid: false, errors } : result;
++}
++
++export function parseVerificationResultFor(record: ArtifactRecord, value: unknown): VerificationResult {
++  return unwrap("VerificationResult", validateVerificationResultFor(record, value));
++}
+diff --git a/src/contracts/canonical/json.ts b/src/contracts/canonical/json.ts
+new file mode 100644
+index 0000000..5338c46
+--- /dev/null
++++ b/src/contracts/canonical/json.ts
+@@ -0,0 +1,36 @@
++import { decodeContractJson } from "../index.js";
++
++/** Throw if any object in this syntactically valid JSON text repeats a name. */
++function rejectDuplicateNames(text: string): void {
++  const open: Set<string>[] = [];
++  for (let at = 0; at < text.length; at++) {
++    const char = text[at];
++    // Arrays push too, so that every closing bracket pops its own level.
++    if (char === "{" || char === "[") open.push(new Set());
++    else if (char === "}" || char === "]") open.pop();
++    else if (char === '"') {
++      const start = at++;
++      while (text[at] !== '"') at += text[at] === "\\" ? 2 : 1;
++      let next = at + 1;
++      while (next < text.length && " \t\r\n".includes(text[next])) next++;
++      if (text[next] !== ":") continue;
++      // Compare decoded names: "a" and "\u0061" are the same property.
++      const name = JSON.parse(text.slice(start, at + 1)) as string;
++      const names = open[open.length - 1];
++      if (names.has(name)) throw new SyntaxError(`duplicate property name ${JSON.stringify(name)}`);
++      names.add(name);
++    }
++  }
++}
++
++/**
++ * Decode JSON text for the record validators. In addition to Job 1's exact
++ * byteLength check, a repeated property name throws SyntaxError at any depth;
++ * JSON.parse alone would silently keep the last value.
++ */
++export function decodeRecordJson(text: string): unknown {
++  if (typeof text !== "string") throw new TypeError("JSON text must be a string");
++  const value = decodeContractJson(text);
++  rejectDuplicateNames(text);
++  return value;
++}
+diff --git a/src/contracts/canonical/record-set.ts b/src/contracts/canonical/record-set.ts
+new file mode 100644
+index 0000000..9301d70
+--- /dev/null
++++ b/src/contracts/canonical/record-set.ts
+@@ -0,0 +1,131 @@
++import type { ValidationIssue, ValidationResult } from "../index.js";
++import { ruleIssue, unwrap, validateCanonicalRecord, type CanonicalRecord, type RecordType } from "./records.js";
++
++function subjectId(record: CanonicalRecord): string {
++  switch (record.recordType) {
++    case "model": return record.modelId;
++    case "model-version": return record.modelVersionId;
++    case "artifact": return record.artifactId;
++    case "source": return record.sourceId;
++  }
++}
++
++const SUBJECT_FIELD = {
++  "model": "modelId", "model-version": "modelVersionId", "artifact": "artifactId", "source": "sourceId",
++} as const satisfies Record<RecordType, string>;
++
++/** Every member of a predecessor cycle. Each revision has at most one predecessor. */
++function cycleMembers(revisions: ReadonlyMap<string, CanonicalRecord>): Set<string> {
++  const members = new Set<string>();
++  const done = new Set<string>();
++  for (const start of revisions.keys()) {
++    const trail: string[] = [];
++    const onTrail = new Set<string>();
++    let id: string | undefined = start;
++    while (id !== undefined && revisions.has(id) && !done.has(id) && !onTrail.has(id)) {
++      trail.push(id);
++      onTrail.add(id);
++      id = revisions.get(id)?.previousRevisionId;
++    }
++    if (id !== undefined && onTrail.has(id)) {
++      for (const member of trail.slice(trail.indexOf(id))) members.add(member);
++    }
++    for (const visited of trail) done.add(visited);
++  }
++  return members;
++}
++
++/**
++ * Validate a self-contained array of records, in any order. It may hold several
++ * revisions of one subject. Issue paths start with the record's array index.
++ * Relationships are checked only once every record is valid on its own. Records
++ * are never merged, reordered or chosen between.
++ */
++export function validateRecordSet(value: unknown): ValidationResult<CanonicalRecord[]> {
++  if (!Array.isArray(value)) {
++    return { valid: false, errors: [ruleIssue("", "type", "must be array", { type: "array" })] };
++  }
++  const errors: ValidationIssue[] = [];
++  const records: CanonicalRecord[] = [];
++  // An indexed loop also visits the holes of a sparse array.
++  for (let index = 0; index < value.length; index++) {
++    const result = validateCanonicalRecord(value[index]);
++    if (result.valid) records.push(result.value);
++    else for (const error of result.errors) {
++      errors.push({ ...error, path: `/${index}${error.path}`, instancePath: `/${index}${error.instancePath}` });
++    }
++  }
++  if (errors.length) return { valid: false, errors };
++
++  const revisions = new Map<string, CanonicalRecord>();
++  const subjects = new Map<string, RecordType>();
++  const firstRevisions = new Set<string>();
++  records.forEach((record, index) => {
++    if (revisions.has(record.revisionId)) {
++      errors.push(ruleIssue(`/${index}/revisionId`, "duplicate-id", "must be unique in the set", { id: record.revisionId }));
++    } else {
++      revisions.set(record.revisionId, record);
++    }
++    const id = subjectId(record);
++    const path = `/${index}/${SUBJECT_FIELD[record.recordType]}`;
++    const kind = subjects.get(id);
++    if (kind === undefined) subjects.set(id, record.recordType);
++    if (kind !== undefined && kind !== record.recordType) {
++      errors.push(ruleIssue(path, "duplicate-id", `already identifies a ${kind}`, { id }));
++    } else if (record.previousRevisionId === undefined) {
++      if (firstRevisions.has(id)) {
++        errors.push(ruleIssue(path, "duplicate-id", "already has a first revision; a later one names its predecessor", { id }));
++      }
++      firstRevisions.add(id);
++    }
++  });
++
++  records.forEach((record, index) => {
++    // An opaque artifactId may have any text, so it can also collide with a revision.
++    if (record.recordType === "artifact" && revisions.has(record.artifactId)) {
++      errors.push(ruleIssue(`/${index}/artifactId`, "duplicate-id", "already identifies a revision", { id: record.artifactId }));
++    }
++    function refer(field: string, id: string, expected: RecordType) {
++      const actual = subjects.get(id);
++      if (actual === expected) return;
++      errors.push(actual === undefined
++        ? ruleIssue(`/${index}/${field}`, "dangling-reference", `must identify a ${expected} in the set`, { id })
++        : ruleIssue(`/${index}/${field}`, "wrong-kind", `must identify a ${expected}, not a ${actual}`, { id }));
++    }
++    if (record.recordType === "model-version") refer("modelId", record.modelId, "model");
++    if (record.recordType === "artifact") {
++      record.modelVersionIds.forEach((id, item) => refer(`modelVersionIds/${item}`, id, "model-version"));
++    }
++    if (record.recordType !== "source") {
++      record.sources?.forEach(({ sourceId }, item) => refer(`sources/${item}/sourceId`, sourceId, "source"));
++    }
++    const previousId = record.previousRevisionId;
++    if (previousId === undefined) return;
++    const path = `/${index}/previousRevisionId`;
++    const previous = revisions.get(previousId);
++    if (previous === undefined) {
++      const actual = subjects.get(previousId);
++      errors.push(actual === undefined
++        ? ruleIssue(path, "dangling-reference", "must identify a revision in the set", { id: previousId })
++        : ruleIssue(path, "wrong-kind", `must identify a revision, not a ${actual}`, { id: previousId }));
++    } else if (previous.recordType !== record.recordType) {
++      errors.push(ruleIssue(path, "wrong-kind",
++        `must identify a revision of a ${record.recordType}, not a ${previous.recordType}`, { id: previousId }));
++    } else if (subjectId(previous) !== subjectId(record)) {
++      errors.push(ruleIssue(path, "wrong-subject", "must identify a revision of the same subject", { id: previousId }));
++    }
++  });
++
++  const cycle = cycleMembers(revisions);
++  records.forEach((record, index) => {
++    if (cycle.has(record.revisionId)) {
++      errors.push(ruleIssue(`/${index}/previousRevisionId`, "predecessor-cycle", "must not lead back to this revision",
++        { id: record.revisionId }));
++    }
++  });
++  return errors.length ? { valid: false, errors } : { valid: true, value: value as CanonicalRecord[], errors: [] };
++}
++
++export function parseRecordSet(value: unknown): CanonicalRecord[] {
++  return unwrap("RecordSet", validateRecordSet(value));
++}
+diff --git a/src/contracts/canonical/records.ts b/src/contracts/canonical/records.ts
+new file mode 100644
+index 0000000..db1f6dc
+--- /dev/null
++++ b/src/contracts/canonical/records.ts
+@@ -0,0 +1,237 @@
++/**
++ * Canonical records v1: Model, Model Version, Artifact and Source.
++ * Field semantics, identity rules and compatibility policy: docs/contracts/records.md.
++ *
++ * Follows the Job 1 conventions in ../index.ts: closed JSON Schema 2020-12
++ * documents, schemaVersion "1", validate* returning a discriminated result and
++ * parse* throwing. Inputs are decoded JSON values and are never changed.
++ */
++import { readFileSync } from "node:fs";
++import { Ajv2020, type ErrorObject, type ValidateFunction } from "ajv/dist/2020.js";
++import type { ContentFingerprint, ValidationIssue, ValidationResult } from "../index.js";
++
++export const RECORD_SCHEMA_VERSION = "1" as const;
++
++/** The suffix is a lowercase UUIDv4. Only validation, not this type, checks it. */
++export type ModelId = `urn:tessera:model:${string}`;
++export type ModelVersionId = `urn:tessera:model-version:${string}`;
++export type SourceId = `urn:tessera:source:${string}`;
++export type RevisionId = `urn:tessera:revision:${string}`;
++
++export type SourceRelation = "asserted-by" | "published-at" | "captured-from" | "copied-from" | "observed-by";
++
++export interface SourceReference {
++  relation: SourceRelation;
++  sourceId: SourceId;
++}
++
++interface RecordRevision {
++  schemaVersion: typeof RECORD_SCHEMA_VERSION;
++  /** Identifies this exact, immutable record content. */
++  revisionId: RevisionId;
++  /** The revision of the same subject that this one follows. Absent on the first. */
++  previousRevisionId?: RevisionId;
++}
++
++export interface ModelRecord extends RecordRevision {
++  recordType: "model";
++  modelId: ModelId;
++  /** Descriptive; never an identity key. */
++  name: string;
++  alternativeNames?: string[];
++  description?: string;
++  sources?: SourceReference[];
++}
++
++export interface ModelVersionRecord extends RecordRevision {
++  recordType: "model-version";
++  modelVersionId: ModelVersionId;
++  modelId: ModelId;
++  /** The publisher's label; not unique, even within one model. */
++  versionLabel?: string;
++  description?: string;
++  sources?: SourceReference[];
++}
++
++export type ArtifactRole =
++  | "weights" | "tokenizer" | "configuration" | "adapter" | "code" | "documentation" | "dataset" | "other";
++
++export interface ArtifactRecord extends RecordRevision {
++  recordType: "artifact";
++  /** Job 1's opaque Artifact Record Identity. */
++  artifactId: string;
++  /** The byte scope that byteLength and every fingerprint describe. */
++  scope: string;
++  /** Assertions, not verified facts. At most one for each algorithm. */
++  fingerprints: ContentFingerprint[];
++  /** Nonnegative safe integer, or null when unknown. */
++  byteLength: number | null;
++  /** Empty when no membership is asserted. */
++  modelVersionIds: ModelVersionId[];
++  name?: string;
++  description?: string;
++  mediaType?: string;
++  format?: string;
++  role?: ArtifactRole;
++  sources?: SourceReference[];
++}
++
++export type SourceType =
++  | "person" | "organization" | "publisher-account" | "repository" | "website" | "device" | "operator"
++  | "software-tool" | "dataset" | "external-service" | "evidence-record" | "unknown";
++
++export interface SourceRecord extends RecordRevision {
++  recordType: "source";
++  sourceId: SourceId;
++  sourceType: SourceType;
++  /** Asserted name; not a verified real-world identity. */
++  name?: string;
++  description?: string;
++  /** Opaque text, never resolved. */
++  location?: string;
++}
++
++export type CanonicalRecord = ModelRecord | ModelVersionRecord | ArtifactRecord | SourceRecord;
++export type RecordType = CanonicalRecord["recordType"];
++export type RecordContractName =
++  | "ModelRecord" | "ModelVersionRecord" | "ArtifactRecord" | "SourceRecord"
++  | "CanonicalRecord" | "RecordSet" | "VerificationResult";
++
++export class RecordValidationError extends Error {
++  override readonly name = "RecordValidationError";
++
++  constructor(
++    readonly contract: RecordContractName,
++    readonly errors: readonly ValidationIssue[],
++  ) {
++    super(`${contract}: ${errors.map((error) => `${error.path || "<root>"} [${error.keyword}] ${error.message}`).join("; ")}`);
++  }
++}
++
++const ajv = new Ajv2020({
++  strict: true,
++  allErrors: true,
++  ownProperties: true,
++  coerceTypes: false,
++  useDefaults: false,
++  removeAdditional: false,
++});
++
++function readSchema(file: string) {
++  return JSON.parse(readFileSync(new URL(`../../../schemas/${file}`, import.meta.url), "utf8"));
++}
++
++// Resolved locally by $id; Ajv never fetches a schema.
++ajv.addSchema(readSchema("artifact-reference.v1.schema.json"));
++ajv.addSchema(readSchema("record-common.v1.schema.json"));
++
++const modelValidator = ajv.compile<ModelRecord>(readSchema("model-record.v1.schema.json"));
++const modelVersionValidator = ajv.compile<ModelVersionRecord>(readSchema("model-version-record.v1.schema.json"));
++const artifactValidator = ajv.compile<ArtifactRecord>(readSchema("artifact-record.v1.schema.json"));
++const sourceValidator = ajv.compile<SourceRecord>(readSchema("source-record.v1.schema.json"));
++
++function schemaIssue(error: ErrorObject): ValidationIssue {
++  const property: unknown = error.keyword === "required"
++    ? error.params.missingProperty
++    : error.keyword === "additionalProperties" ? error.params.additionalProperty : undefined;
++  const suffix = typeof property === "string" ? `/${property.replaceAll("~", "~0").replaceAll("/", "~1")}` : "";
++  return {
++    path: error.instancePath + suffix,
++    instancePath: error.instancePath,
++    schemaPath: error.schemaPath,
++    keyword: error.keyword,
++    message: error.message ?? "validation failed",
++    params: structuredClone(error.params) as Record<string, unknown>,
++  };
++}
++
++/** An issue for a rule that JSON Schema cannot express. */
++export function ruleIssue(
++  path: string, keyword: string, message: string, params: Record<string, unknown> = {},
++): ValidationIssue {
++  return { path, instancePath: path, schemaPath: "#/$comment", keyword, message, params };
++}
++
++function validate<T extends CanonicalRecord>(validator: ValidateFunction<T>, value: unknown): ValidationResult<T> {
++  if (!validator(value)) return { valid: false, errors: (validator.errors ?? []).map(schemaIssue) };
++  if (value.previousRevisionId === value.revisionId) {
++    return { valid: false, errors: [ruleIssue("/previousRevisionId", "consistency", "must differ from revisionId")] };
++  }
++  return { valid: true, value, errors: [] };
++}
++
++export function validateModelRecord(value: unknown): ValidationResult<ModelRecord> {
++  return validate(modelValidator, value);
++}
++
++export function validateModelVersionRecord(value: unknown): ValidationResult<ModelVersionRecord> {
++  return validate(modelVersionValidator, value);
++}
++
++export function validateArtifactRecord(value: unknown): ValidationResult<ArtifactRecord> {
++  const result = validate(artifactValidator, value);
++  if (!result.valid) return result;
++  const errors: ValidationIssue[] = [];
++  const seen = new Set<string>();
++  result.value.fingerprints.forEach(({ algorithm }, index) => {
++    if (seen.has(algorithm)) {
++      errors.push(ruleIssue(`/fingerprints/${index}/algorithm`, "consistency",
++        "must not repeat an algorithm already asserted in this record", { algorithm }));
++    }
++    seen.add(algorithm);
++  });
++  return errors.length ? { valid: false, errors } : result;
++}
++
++export function validateSourceRecord(value: unknown): ValidationResult<SourceRecord> {
++  return validate(sourceValidator, value);
++}
++
++const validators: Record<RecordType, (value: unknown) => ValidationResult<CanonicalRecord>> = {
++  "model": validateModelRecord,
++  "model-version": validateModelVersionRecord,
++  "artifact": validateArtifactRecord,
++  "source": validateSourceRecord,
++};
++
++/** Validate one record of any kind, selected only by its own recordType. */
++export function validateCanonicalRecord(value: unknown): ValidationResult<CanonicalRecord> {
++  if (value === null || typeof value !== "object" || Array.isArray(value)) {
++    return { valid: false, errors: [ruleIssue("", "type", "must be object", { type: "object" })] };
++  }
++  if (!Object.hasOwn(value, "recordType")) {
++    return { valid: false, errors: [ruleIssue("/recordType", "required", "must have required property 'recordType'")] };
++  }
++  const { recordType } = value as { recordType: unknown };
++  if (typeof recordType !== "string" || !Object.hasOwn(validators, recordType)) {
++    return { valid: false, errors: [ruleIssue("/recordType", "enum", "must be a supported record type",
++      { allowedValues: Object.keys(validators) })] };
++  }
++  return validators[recordType as RecordType](value);
++}
++
++/** Return the validated value or throw. */
++export function unwrap<T>(contract: RecordContractName, result: ValidationResult<T>): T {
++  if (!result.valid) throw new RecordValidationError(contract, result.errors);
++  return result.value;
++}
++
++export function parseModelRecord(value: unknown): ModelRecord {
++  return unwrap("ModelRecord", validateModelRecord(value));
++}
++
++export function parseModelVersionRecord(value: unknown): ModelVersionRecord {
++  return unwrap("ModelVersionRecord", validateModelVersionRecord(value));
++}
++
++export function parseArtifactRecord(value: unknown): ArtifactRecord {
++  return unwrap("ArtifactRecord", validateArtifactRecord(value));
++}
++
++export function parseSourceRecord(value: unknown): SourceRecord {
++  return unwrap("SourceRecord", validateSourceRecord(value));
++}
++
++export function parseCanonicalRecord(value: unknown): CanonicalRecord {
++  return unwrap("CanonicalRecord", validateCanonicalRecord(value));
++}
+diff --git a/test/canonical-compat.test.mjs b/test/canonical-compat.test.mjs
+new file mode 100644
+index 0000000..f8c81e7
+--- /dev/null
++++ b/test/canonical-compat.test.mjs
+@@ -0,0 +1,143 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import {
++  ContractValidationError, decodeContractJson, parseArtifactReference, parseVerificationResult,
++  validateArtifactReference, validateVerificationResult,
++} from "../dist/contracts/index.js";
++import {
++  RecordValidationError, decodeRecordJson, parseArtifactRecord, parseVerificationResultFor, projectArtifactReference,
++  validateCanonicalRecord, validateVerificationResultFor,
++} from "../dist/contracts/canonical/index.js";
++import { assertIssue, assertValid, deepFreeze, id, listJson, readJson, readText } from "./support/canonical/index.mjs";
++
++const REFERENCES = "fixtures/references";
++const RESULTS = "fixtures/references/results";
++
++/** The least record that asserts exactly what a Job 1 reference asserts. */
++const recordFor = ({ artifactId, scope, fingerprint, byteLength }) => ({
++  schemaVersion: "1", recordType: "artifact", artifactId, revisionId: id("revision", 1), scope,
++  fingerprints: [fingerprint], byteLength, modelVersionIds: [],
++});
++const abc = recordFor(readJson(`${REFERENCES}/valid/sha256-abc.json`));
++const result = (name) => readJson(`${RESULTS}/valid/${name}.json`);
++
++const outcome = (decode, text) => {
++  try { return { value: decode(text) }; } catch (error) { return { name: error.name, message: error.message }; }
++};
++
++for (const [dir, validate] of [[REFERENCES, validateArtifactReference], [RESULTS, validateVerificationResult]]) {
++  for (const verdict of ["valid", "invalid"]) {
++    test(`Job 1 ${dir}/${verdict} is judged as before and decodes the same`, () => {
++      const files = listJson(`${dir}/${verdict}`);
++      assert.ok(files.length > 0);
++      for (const file of files) {
++        const text = readText(`${dir}/${verdict}/${file}`);
++        const value = JSON.parse(text);
++        assert.deepEqual(outcome(decodeRecordJson, text), outcome(decodeContractJson, text), file);
++        assert.equal(validate(value).valid, verdict === "valid", file);
++        assert.equal(validateCanonicalRecord(value).valid, false, "Job 1 contracts are not canonical records");
++      }
++    });
++  }
++}
++
++for (const file of listJson(`${REFERENCES}/valid`)) {
++  test(`Job 1 reference ${file} is recovered exactly from an artifact record`, () => {
++    const reference = readJson(`${REFERENCES}/valid/${file}`);
++    const record = deepFreeze(recordFor(reference));
++    const projected = projectArtifactReference(record, reference.fingerprint.algorithm);
++    assert.deepEqual(projected, reference);
++    assert.equal(parseArtifactReference(projected), projected);
++    assert.notEqual(projected.fingerprint, record.fingerprints[0], "the projection is a separate object");
++  });
++}
++
++test("projection selects one exact algorithm and carries no record-only fields", () => {
++  const full = readJson("fixtures/canonical/artifact/valid/full.json");
++  for (const fingerprint of full.fingerprints) {
++    assert.deepEqual(projectArtifactReference(full, fingerprint.algorithm), {
++      schemaVersion: "1", artifactId: full.artifactId, scope: full.scope, fingerprint, byteLength: full.byteLength,
++    });
++  }
++  for (const algorithm of ["SHA-256", "sha256", "sha-256 ", "md5", "", undefined]) {
++    assert.throws(() => projectArtifactReference(full, algorithm), (error) =>
++      error instanceof RecordValidationError && error.errors[0].path === "/fingerprints");
++  }
++});
++
++test("projection refuses an unknown length and an invalid record", () => {
++  const known = (path) => (error) => error instanceof RecordValidationError && error.errors.some((issue) => issue.path === path);
++  assert.throws(() => projectArtifactReference({ ...abc, byteLength: null }, "sha-256"), known("/byteLength"));
++  assert.throws(() => projectArtifactReference({ ...abc, trusted: true }, "sha-256"), known("/trusted"));
++  assert.equal(projectArtifactReference({ ...abc, byteLength: 0 }, "sha-256").byteLength, 0);
++});
++
++test("every Job 1 result about the record is accepted, whatever its outcome", () => {
++  const accepted = [];
++  for (const file of listJson(`${RESULTS}/valid`)) {
++    const value = deepFreeze(readJson(`${RESULTS}/valid/${file}`));
++    const known = [value.artifactId, value.scope, value.algorithm, value.expected.digest, value.expected.byteLength];
++    if (known.includes(null)) {
++      // No reference was read, so the finding is about no record.
++      assert.equal(validateVerificationResultFor(abc, value).valid, false, file);
++      continue;
++    }
++    const record = recordFor({ artifactId: value.artifactId, scope: value.scope, byteLength: value.expected.byteLength,
++      fingerprint: { algorithm: value.algorithm, digest: value.expected.digest } });
++    const checked = validateVerificationResultFor(record, value);
++    assertValid(checked);
++    assert.equal(checked.value, value);
++    assert.equal(parseVerificationResultFor(record, value), value);
++    accepted.push(value.outcome);
++  }
++  assert.deepEqual([...new Set(accepted)].sort(), ["error", "invalid", "match", "mismatch", "partial", "unverifiable"]);
++});
++
++test("a result about anything but the record's own assertion is rejected", () => {
++  const match = result("match");
++  const digest = "0".repeat(64);
++  const cases = [
++    ["/artifactId", { ...match, artifactId: "urn:tessera:fixture:abc-independent" }],
++    ["/artifactId", { ...match, artifactId: `${match.artifactId} ` }],
++    ["/expected/digest", { ...match, expected: { ...match.expected, digest }, observed: { ...match.observed, digest } }],
++    ["/expected/byteLength", { ...match, expected: { ...match.expected, byteLength: 4 }, observed: { ...match.observed, byteLength: 4 } }],
++    ["/scope", result("scope-mismatch")],
++    ["/algorithm", result("unsupported-algorithm")],
++  ];
++  for (const [path, value] of cases) {
++    parseVerificationResult(value);
++    const checked = validateVerificationResultFor(abc, value);
++    assertIssue(checked, path, "record-mismatch");
++    assert.equal(checked.errors.length, 1);
++    assert.throws(() => parseVerificationResultFor(abc, value), (error) =>
++      error instanceof RecordValidationError && error.contract === "VerificationResult");
++  }
++});
++
++test("a result cannot supply a length the record does not know", () => {
++  assertIssue(validateVerificationResultFor({ ...abc, byteLength: null }, result("match")), "/expected/byteLength", "record-mismatch");
++  const unknown = { ...result("io-error"), expected: { digest: abc.fingerprints[0].digest, byteLength: null } };
++  parseVerificationResult(unknown);
++  for (const byteLength of [null, 3]) {
++    assertIssue(validateVerificationResultFor({ ...abc, byteLength }, unknown), "/expected/byteLength", "record-mismatch");
++  }
++});
++
++test("Job 1's validator decides first, with its own errors", () => {
++  for (const file of listJson(`${RESULTS}/invalid`)) {
++    const value = readJson(`${RESULTS}/invalid/${file}`);
++    assert.deepEqual(validateVerificationResultFor(abc, value), validateVerificationResult(value), file);
++  }
++  const inconsistent = result("match");
++  inconsistent.observed.byteLength = 2;
++  assert.throws(() => parseVerificationResult(inconsistent), ContractValidationError);
++  assertIssue(validateVerificationResultFor(abc, inconsistent), "/observed/byteLength", "consistency");
++  assert.throws(() => validateVerificationResultFor({ ...abc, artifactId: "" }, result("match")), RecordValidationError);
++});
++
++test("equal bytes under another artifactId do not share a finding", () => {
++  const other = recordFor(readJson(`${REFERENCES}/valid/same-bytes-distinct-identity.json`));
++  assert.deepEqual(parseArtifactRecord(other).fingerprints, abc.fingerprints);
++  assertValid(validateVerificationResultFor(abc, result("match")));
++  assertIssue(validateVerificationResultFor(other, result("match")), "/artifactId", "record-mismatch");
++});
+diff --git a/test/canonical-records.test.mjs b/test/canonical-records.test.mjs
+new file mode 100644
+index 0000000..c7684e3
+--- /dev/null
++++ b/test/canonical-records.test.mjs
+@@ -0,0 +1,395 @@
++import assert from "node:assert/strict";
++import { spawnSync } from "node:child_process";
++import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import path from "node:path";
++import { test } from "node:test";
++import {
++  RECORD_SCHEMA_VERSION, RecordValidationError, decodeRecordJson,
++  parseArtifactRecord, parseCanonicalRecord, parseModelRecord, parseModelVersionRecord, parseRecordSet, parseSourceRecord,
++  validateArtifactRecord, validateCanonicalRecord, validateModelRecord, validateModelVersionRecord, validateSourceRecord,
++} from "../dist/contracts/canonical/index.js";
++import { ROOT, assertIssue, assertValid, compileSchema, deepFreeze, id, listJson, readJson, readSchema, readText, sample } from "./support/canonical/index.mjs";
++
++const common = {
++  "missing-revision.json": ["/revisionId", "required"],
++  "wrong-version.json": ["/schemaVersion", "const"],
++  "wrong-record-type.json": ["/recordType", "const"],
++  "unknown-property.json": ["/trusted", "additionalProperties"],
++  "null-optional.json": ["/description", "type"],
++  "self-predecessor.json": ["/previousRevisionId", "consistency"],
++};
++const contracts = [
++  {
++    kind: "model", name: "ModelRecord", subject: "modelId", validate: validateModelRecord, parse: parseModelRecord,
++    invalid: {
++      ...common,
++      "missing-subject.json": ["/modelId", "required"],
++      "uppercase-id.json": ["/modelId", "pattern"],
++      "trailing-newline-id.json": ["/modelId", "pattern"],
++      "blank-name.json": ["/name", "pattern"],
++      "empty-sources.json": ["/sources", "minItems"],
++      "unknown-relation.json": ["/sources/0/relation", "enum"],
++    },
++  },
++  {
++    kind: "model-version", name: "ModelVersionRecord", subject: "modelVersionId",
++    validate: validateModelVersionRecord, parse: parseModelVersionRecord,
++    invalid: {
++      ...common,
++      "missing-subject.json": ["/modelVersionId", "required"],
++      "uppercase-id.json": ["/modelVersionId", "pattern"],
++      "trailing-newline-id.json": ["/modelVersionId", "pattern"],
++      "missing-model.json": ["/modelId", "required"],
++      "wrong-kind-model.json": ["/modelId", "pattern"],
++    },
++  },
++  {
++    kind: "artifact", name: "ArtifactRecord", subject: "artifactId", validate: validateArtifactRecord, parse: parseArtifactRecord,
++    invalid: {
++      ...common,
++      "missing-subject.json": ["/artifactId", "required"],
++      "blank-id.json": ["/artifactId", "pattern"],
++      "missing-length.json": ["/byteLength", "required"],
++      "negative-length.json": ["/byteLength", "minimum"],
++      "no-fingerprints.json": ["/fingerprints", "minItems"],
++      "short-sha256.json": ["/fingerprints/0/digest", "minLength"],
++      "repeated-algorithm.json": ["/fingerprints/1/algorithm", "consistency"],
++      "duplicate-membership.json": ["/modelVersionIds", "uniqueItems"],
++      "uppercase-media-type.json": ["/mediaType", "pattern"],
++    },
++  },
++  {
++    kind: "source", name: "SourceRecord", subject: "sourceId", validate: validateSourceRecord, parse: parseSourceRecord,
++    invalid: {
++      ...common,
++      "missing-subject.json": ["/sourceId", "required"],
++      "uppercase-id.json": ["/sourceId", "pattern"],
++      "trailing-newline-id.json": ["/sourceId", "pattern"],
++      "unknown-source-type.json": ["/sourceType", "enum"],
++    },
++  },
++];
++
++for (const contract of contracts) {
++  const { kind, name, subject, validate, parse } = contract;
++  const dir = `fixtures/canonical/${kind}`;
++  const schema = readSchema(`${kind}-record`);
++  const raw = compileSchema(`${kind}-record`);
++
++  test(`${name}: closed, versioned 2020-12 schema and complete fixture catalogs`, () => {
++    assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
++    assert.equal(schema.$id, `https://github.com/khaed1/Tessera/schemas/${kind}-record.v1.schema.json`);
++    assert.equal(schema.additionalProperties, false);
++    assert.equal(schema.properties.schemaVersion.const, RECORD_SCHEMA_VERSION);
++    assert.equal(schema.properties.recordType.const, kind);
++    assert.deepEqual(listJson(`${dir}/invalid`), Object.keys(contract.invalid).sort());
++    // full.json shows every field, so the round trips below cover them all.
++    assert.deepEqual(Object.keys(readJson(`${dir}/valid/full.json`)).sort(), Object.keys(schema.properties).sort());
++    assert.deepEqual(Object.keys(sample(kind)).sort(), [...schema.required].sort());
++  });
++
++  for (const file of listJson(`${dir}/valid`)) {
++    test(`${name}: valid fixture ${file} is accepted unchanged and round-trips`, () => {
++      const value = deepFreeze(readJson(`${dir}/valid/${file}`));
++      assert.equal(raw(value), true, JSON.stringify(raw.errors));
++      const result = validate(value);
++      assertValid(result);
++      assert.equal(result.value, value, "return the supplied value itself");
++      assert.equal(parse(value), value);
++      assert.equal(parseCanonicalRecord(value), value);
++      const text = JSON.stringify(value);
++      const decoded = decodeRecordJson(text);
++      assert.deepEqual(parse(decoded), value);
++      assert.equal(JSON.stringify(decoded), text);
++    });
++  }
++
++  for (const file of listJson(`${dir}/invalid`)) {
++    test(`${name}: invalid fixture ${file} is rejected by path and keyword`, () => {
++      const value = deepFreeze(readJson(`${dir}/invalid/${file}`));
++      const [pointer, keyword] = contract.invalid[file];
++      const result = validate(value);
++      assertIssue(result, pointer, keyword);
++      // Rules JSON Schema cannot express are the ones the $comment lists.
++      assert.equal(raw(value), keyword === "consistency");
++      assert.equal(validateCanonicalRecord(value).valid, false);
++      assert.throws(() => parse(value), (error) => {
++        assert.ok(error instanceof RecordValidationError);
++        assert.equal(error.name, "RecordValidationError");
++        assert.equal(error.contract, name);
++        assert.deepEqual(error.errors, result.errors);
++        assert.ok(error.message.includes(`${pointer} [${keyword}]`));
++        return true;
++      });
++    });
++  }
++
++  test(`${name}: every required field is required, and own`, () => {
++    for (const key of schema.required) {
++      const value = sample(kind);
++      const inherited = Object.create({ [key]: value[key] });
++      delete value[key];
++      assertIssue(validate(value), `/${key}`, "required");
++      assertIssue(validate(Object.assign(inherited, value)), `/${key}`, "required");
++    }
++    for (const value of [null, true, 1, "{}", [], undefined]) {
++      assertIssue(validate(value), "", "type");
++      assertIssue(validateCanonicalRecord(value), "", "type");
++    }
++  });
++
++  test(`${name}: every field rejects null and a wrong type, except an unknown byteLength`, () => {
++    const full = readJson(`${dir}/valid/full.json`);
++    for (const key of Object.keys(schema.properties)) {
++      for (const wrong of [null, true, {}]) {
++        const accepted = key === "byteLength" && wrong === null;
++        assert.equal(validate({ ...full, [key]: wrong }).valid, accepted, `${key}: ${JSON.stringify(wrong)}`);
++      }
++    }
++  });
++
++  test(`${name}: only schemaVersion "1" is supported`, () => {
++    for (const version of ["2", "1.0", "01", " 1", "", 1, null]) {
++      assertIssue(validate({ ...sample(kind), schemaVersion: version }), "/schemaVersion", "const");
++    }
++  });
++
++  test(`${name}: unknown fields are reported at any name, without changing the input`, () => {
++    const value = { ...sample(kind), "extra~/field": 1, ModelID: "x" };
++    Object.defineProperty(value, "__proto__", { value: {}, enumerable: true });
++    const before = structuredClone(value);
++    const result = validate(deepFreeze(value));
++    for (const pointer of ["/extra~0~1field", "/ModelID", "/__proto__"]) assertIssue(result, pointer, "additionalProperties");
++    assert.deepEqual(value, before);
++  });
++
++  test(`${name}: revision identifiers are canonical`, () => {
++    for (const field of ["revisionId", "previousRevisionId"]) {
++      for (const bad of noncanonical("revision")) {
++        assertIssue(validate({ ...sample(kind), [field]: bad }), `/${field}`, "pattern");
++      }
++    }
++  });
++
++  if (kind !== "artifact") {
++    test(`${name}: ${subject} is canonical, never trimmed or case-folded`, () => {
++      const good = id(kind, 7);
++      assert.equal(parse({ ...sample(kind), [subject]: good })[subject], good);
++      for (const bad of noncanonical(kind)) {
++        assertIssue(validate({ ...sample(kind), [subject]: bad }), `/${subject}`, "pattern");
++      }
++    });
++  }
++}
++
++function noncanonical(kind) {
++  const uuid = "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b";
++  const good = `urn:tessera:${kind}:${uuid}`;
++  const other = kind === "model" ? "model-version" : "model";
++  return [
++    "", uuid, ` ${good}`, `${good} `, `${good}\n`, `${good}\r\n`, `${good}\u2028`, `${good}\u0000`, `${good}0`, `\n${good}`,
++    good.toUpperCase(), good.replace(uuid, uuid.toUpperCase()), good.replace("urn", "URN"), good.replace("tessera", "Tessera"),
++    good.replace(`:${kind}:`, `:${other}:`), good.replace(`:${kind}:`, `:${kind} :`), good.replace(`:${kind}:`, "::"),
++    good.replace("-4e6f-", "-1e6f-"), good.replace("-4e6f-", "-7e6f-"), good.replace("-8b7a-", "-7b7a-"), good.replace("-8b7a-", "-cb7a-"),
++    good.replaceAll("-", ""), good.slice(0, -1), good.replace("3f2b", "3g2b"), good.replace(uuid, `{${uuid}}`),
++    `urn:tessera:${kind}:00000000-0000-0000-0000-000000000000`, good.replace(uuid, `urn:uuid:${uuid}`), good.replace("3", "\uff13"),
++  ];
++}
++
++test("references use the same canonical identifiers as subjects", () => {
++  for (const bad of noncanonical("model")) {
++    assertIssue(validateModelVersionRecord({ ...sample("model-version"), modelId: bad }), "/modelId", "pattern");
++  }
++  for (const bad of noncanonical("model-version")) {
++    assertIssue(validateArtifactRecord({ ...sample("artifact"), modelVersionIds: [bad] }), "/modelVersionIds/0", "pattern");
++  }
++  for (const bad of noncanonical("source")) {
++    assertIssue(validateModelRecord({ ...sample("model"), sources: [{ relation: "asserted-by", sourceId: bad }] }),
++      "/sources/0/sourceId", "pattern");
++  }
++});
++
++test("source references are closed, typed, unique and may repeat a source under another relation", () => {
++  const reference = { relation: "asserted-by", sourceId: id("source", 1) };
++  for (const kind of ["model", "model-version", "artifact"]) {
++    const check = (sources) => validateCanonicalRecord({ ...sample(kind), sources });
++    assertValid(check([reference, { ...reference, relation: "captured-from" }]));
++    assertIssue(check([reference, { ...reference }]), "/sources", "uniqueItems");
++    assertIssue(check([{ ...reference, verified: true }]), "/sources/0/verified", "additionalProperties");
++    assertIssue(check([{ sourceId: reference.sourceId }]), "/sources/0/relation", "required");
++    assertIssue(check([{ relation: "asserted-by" }]), "/sources/0/sourceId", "required");
++    assertIssue(check([]), "/sources", "minItems");
++  }
++  assertIssue(validateSourceRecord({ ...sample("source"), sources: [reference] }), "/sources", "additionalProperties");
++});
++
++test("every published enum value is accepted exactly, and no variant is", () => {
++  const { properties: artifact } = readSchema("artifact-record");
++  const { properties: source } = readSchema("source-record");
++  const relations = readSchema("record-common").$defs.sources.items.properties.relation.enum;
++  const cases = [
++    [artifact.role.enum, (role) => validateArtifactRecord({ ...sample("artifact"), role })],
++    [source.sourceType.enum, (sourceType) => validateSourceRecord({ ...sample("source"), sourceType })],
++    [relations, (relation) => validateModelRecord({ ...sample("model"), sources: [{ relation, sourceId: id("source", 1) }] })],
++  ];
++  for (const [values, check] of cases) {
++    assert.ok(values.length > 1);
++    for (const value of values) {
++      assertValid(check(value));
++      assert.equal(check(value.toUpperCase()).valid, false);
++      assert.equal(check(`${value} `).valid, false);
++    }
++  }
++});
++
++test("descriptive text is preserved verbatim but never blank", () => {
++  const name = "  Näme\u0301 \u{1F9E9}\n ";
++  assert.equal(parseModelRecord({ ...sample("model"), name }).name, name);
++  assert.equal(decodeRecordJson(JSON.stringify({ name })).name, name);
++  const fields = { model: ["name", "description"], "model-version": ["versionLabel", "description"],
++    artifact: ["artifactId", "scope", "name", "description", "format"], source: ["name", "description", "location"] };
++  for (const [kind, names] of Object.entries(fields)) {
++    for (const field of names) {
++      for (const blank of ["", " ", "\t\n"]) {
++        assertIssue(validateCanonicalRecord({ ...sample(kind), [field]: blank }), `/${field}`, "pattern");
++      }
++    }
++  }
++  assertIssue(validateModelRecord({ ...sample("model"), alternativeNames: [] }), "/alternativeNames", "minItems");
++  assertIssue(validateModelRecord({ ...sample("model"), alternativeNames: ["a", " "] }), "/alternativeNames/1", "pattern");
++  assertIssue(validateModelRecord({ ...sample("model"), alternativeNames: ["a", "a"] }), "/alternativeNames", "uniqueItems");
++});
++
++test("artifactId stays opaque", () => {
++  for (const artifactId of ["local identity α", "A", " padded ", id("artifact", 1), "x\n"]) {
++    assert.equal(parseArtifactRecord({ ...sample("artifact"), artifactId }).artifactId, artifactId);
++  }
++});
++
++test("byteLength distinguishes unknown from empty and rejects inexact counts", () => {
++  for (const byteLength of [null, 0, 3, Number.MAX_SAFE_INTEGER]) {
++    assert.equal(parseArtifactRecord({ ...sample("artifact"), byteLength }).byteLength, byteLength);
++  }
++  for (const byteLength of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1, NaN, Infinity, "3", undefined]) {
++    assert.equal(validateArtifactRecord({ ...sample("artifact"), byteLength }).valid, false, String(byteLength));
++  }
++});
++
++test("mediaType is a lowercase type/subtype without parameters", () => {
++  const check = (mediaType) => validateArtifactRecord({ ...sample("artifact"), mediaType });
++  for (const good of ["text/plain", "application/octet-stream", "application/vnd.example+json"]) assertValid(check(good));
++  for (const bad of ["", "text", "text/", "/plain", "text/Plain", "text/plain; charset=utf-8", " text/plain", "text/plain\n", "a/b/c"]) {
++    assertIssue(check(bad), "/mediaType", "pattern");
++  }
++});
++
++test("fingerprints are closed and keep Job 1's algorithm and digest rules", () => {
++  const check = (fingerprint) => validateArtifactRecord({ ...sample("artifact"), fingerprints: [fingerprint] });
++  assertValid(check({ algorithm: "future-hash", digest: "00ff" }));
++  assertIssue(check({ algorithm: "future-hash", digest: "00FF" }), "/fingerprints/0/digest", "pattern");
++  assertIssue(check({ algorithm: "future-hash", digest: "00ff\n" }), "/fingerprints/0/digest", "pattern");
++  assertIssue(check({ algorithm: " ", digest: "00ff" }), "/fingerprints/0/algorithm", "pattern");
++  assertIssue(check({ algorithm: "sha-256" }), "/fingerprints/0/digest", "required");
++  assertIssue(check({ algorithm: "future-hash", digest: "00ff", verified: true }), "/fingerprints/0/verified", "additionalProperties");
++});
++
++test("a record of any kind is selected only by an own, supported recordType", () => {
++  assertIssue(validateCanonicalRecord({}), "/recordType", "required");
++  assertIssue(validateCanonicalRecord(Object.create({ recordType: "model" })), "/recordType", "required");
++  for (const recordType of ["Model", "manifest", "constructor", "__proto__", "", null, ["model"]]) {
++    assertIssue(validateCanonicalRecord({ ...sample("model"), recordType }), "/recordType", "enum");
++  }
++  assert.throws(() => parseCanonicalRecord({}), { name: "RecordValidationError", contract: "CanonicalRecord" });
++});
++
++test("the JSON decoder rejects every text fixture that JSON.parse would accept", () => {
++  const expected = {
++    "duplicate-name.json": /duplicate property name "name"/,
++    "duplicate-escaped-name.json": /duplicate property name "name"/,
++    "duplicate-nested-name.json": /duplicate property name "algorithm"/,
++    "rounded-length.json": /byteLength/,
++  };
++  const dir = "fixtures/canonical/json/invalid";
++  assert.deepEqual(listJson(dir), Object.keys(expected).sort());
++  for (const [file, message] of Object.entries(expected)) {
++    const text = readText(`${dir}/${file}`);
++    assertValid(validateCanonicalRecord(JSON.parse(text)));
++    assert.throws(() => decodeRecordJson(text), { name: "SyntaxError", message });
++  }
++});
++
++test("the JSON decoder compares decoded names within one object only", () => {
++  for (const text of [
++    '{"a":1,"a":1}', '{"a":1, "b":2, "a" \n:3}', '[{"x":{"a":1,"\\u0061":2}}]', '{"":1,"":2}',
++    '{"__proto__":1,"__proto__":2}', '{"a\\"":1,"a\\u0022":2}', '{"a":{"b":1},"a":2}', '{"a":[{}],"a":2}', '{"\\\\":1,"\\\\":2}',
++  ]) assert.throws(() => decodeRecordJson(text), { name: "SyntaxError", message: /duplicate property name/ }, text);
++  for (const text of [
++    '{"a":1,"A":2}', '{"a":{"a":{"a":1}}}', '[{"a":1},{"a":2}]', '{"a":"a","b":"a"}', '["a","a"]', '{"a":"{\\"a\\":1,\\"a\\":2}"}',
++    '{"a":"x\\\\","b":["a",":"]}', '{"é":1,"e\u0301":2}', '"a"', "null", " [ ] ",
++  ]) assert.deepEqual(decodeRecordJson(text), JSON.parse(text), text);
++  for (const text of ["", "{", '{"a":1,}', "{'a':1}", '\ufeff{}', "{} {}", "// x\n{}"]) {
++    assert.throws(() => decodeRecordJson(text), SyntaxError, text);
++  }
++  assert.throws(() => decodeRecordJson(1), TypeError);
++  const own = decodeRecordJson('{"__proto__":{"recordType":"model"}}');
++  assertIssue(validateCanonicalRecord(own), "/recordType", "required");
++});
++
++test("the guide names every field, enum value and export, and its example is a valid set", async () => {
++  const guide = readText("docs/contracts/records.md");
++  for (const { kind, name } of contracts) {
++    const section = guide.split(`### ${name}\n`)[1]?.split("\n#")[0] ?? "";
++    const { properties, required } = readSchema(`${kind}-record`);
++    const rows = [...section.matchAll(/^\| `(\w+)` \| (yes|no) \|/gm)].map(([, field, need]) => [field, need === "yes"]);
++    const shared = ["schemaVersion", "recordType", "revisionId", "previousRevisionId", "description", "sources"];
++    const own = Object.keys(properties).filter((field) => !shared.includes(field));
++    assert.deepEqual(rows, own.map((field) => [field, required.includes(field)]), name);
++    for (const values of [properties.role?.enum, properties.sourceType?.enum]) {
++      for (const value of values ?? []) assert.ok(section.includes(`\`${value}\``), value);
++    }
++  }
++  for (const value of readSchema("record-common").$defs.sources.items.properties.relation.enum) assert.ok(guide.includes(`\`${value}\``));
++  for (const name of Object.keys(await import("../dist/contracts/canonical/index.js"))) {
++    assert.ok(guide.includes(name) || guide.includes(name.replace(/^parse/, "validate")), `${name} is undocumented`);
++  }
++  const [, example] = guide.match(/```json\n([\s\S]*?)\n```/);
++  assert.equal(parseRecordSet(decodeRecordJson(example)).length, 4);
++});
++
++test("public declarations narrow valid records and discriminate by recordType", () => {
++  const parent = path.join(ROOT, "test/scratch");
++  mkdirSync(parent, { recursive: true });
++  const temp = mkdtempSync(path.join(parent, "canonical-"));
++  try {
++    const modulePath = path.relative(temp, path.join(ROOT, "dist/contracts/canonical/index.js")).split(path.sep).join("/");
++    writeFileSync(path.join(temp, "probe.ts"), `
++      import { validateCanonicalRecord, parseModelRecord, type ModelId, type ModelRecord } from ${JSON.stringify(modulePath)};
++      declare const input: unknown;
++      const model: ModelRecord = parseModelRecord(input);
++      const result = validateCanonicalRecord(input);
++      if (result.valid) {
++        const record = result.value;
++        if (record.recordType === "artifact") {
++          const length: number | null = record.byteLength;
++          // @ts-expect-error Unknown length must be handled.
++          const known: number = record.byteLength;
++        }
++        if (record.recordType === "model-version") {
++          const parentModel: ModelId = record.modelId;
++          // @ts-expect-error A version identifier is not a model identifier.
++          const wrong: ModelId = record.modelVersionId;
++        }
++      } else {
++        // @ts-expect-error Invalid data has no value.
++        result.value;
++      }
++    `);
++    writeFileSync(path.join(temp, "tsconfig.json"), JSON.stringify({
++      extends: path.join(ROOT, "tsconfig.json"), compilerOptions: { rootDir: ".", noEmit: true }, include: ["probe.ts"],
++    }));
++    const child = spawnSync(process.execPath, [path.join(ROOT, "node_modules/typescript/bin/tsc"), "-p", temp], { encoding: "utf8" });
++    assert.equal(child.status, 0, child.stdout + child.stderr);
++  } finally {
++    rmSync(temp, { recursive: true, force: true });
++  }
++});
+diff --git a/test/canonical-relationships.test.mjs b/test/canonical-relationships.test.mjs
+new file mode 100644
+index 0000000..3be7b8e
+--- /dev/null
++++ b/test/canonical-relationships.test.mjs
+@@ -0,0 +1,149 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import { RecordValidationError, decodeRecordJson, parseRecordSet, validateRecordSet } from "../dist/contracts/canonical/index.js";
++import { assertIssue, assertValid, deepFreeze, id, listJson, readJson, sample } from "./support/canonical/index.mjs";
++
++const VALID = "fixtures/canonical/sets/valid";
++const INVALID = "fixtures/canonical/sets/invalid";
++// Every finding, not only the first.
++const findings = {
++  "duplicate-revision-id.json": [["/1/revisionId", "duplicate-id"]],
++  "duplicate-subject-id.json": [["/1/modelId", "duplicate-id"]],
++  "subject-of-two-kinds.json": [["/1/artifactId", "duplicate-id"]],
++  "artifact-id-is-revision-id.json": [["/0/artifactId", "duplicate-id"]],
++  "dangling-model.json": [["/0/modelId", "dangling-reference"]],
++  "dangling-model-version.json": [["/0/modelVersionIds/0", "dangling-reference"]],
++  "dangling-source.json": [["/0/sources/0/sourceId", "dangling-reference"]],
++  "dangling-predecessor.json": [["/0/previousRevisionId", "dangling-reference"]],
++  "wrong-kind-model.json": [["/1/modelId", "wrong-kind"]],
++  "wrong-kind-predecessor.json": [["/1/previousRevisionId", "wrong-kind"]],
++  "predecessor-is-subject.json": [["/1/previousRevisionId", "wrong-kind"]],
++  "predecessor-of-other-subject.json": [["/1/previousRevisionId", "wrong-subject"]],
++  "predecessor-cycle.json": [0, 1, 2].map((index) => [`/${index}/previousRevisionId`, "predecessor-cycle"]),
++  "invalid-member.json": [["/1/trusted", "additionalProperties"]],
++};
++const summary = (result) => result.errors.map(({ path, keyword }) => [path, keyword]);
++const revision = (record, n, previous, changes = {}) => ({
++  ...record, revisionId: id("revision", n), ...(previous ? { previousRevisionId: id("revision", previous) } : {}), ...changes,
++});
++
++for (const file of listJson(VALID)) {
++  test(`record set: valid fixture ${file} is accepted unchanged in any order and round-trips`, () => {
++    const set = deepFreeze(readJson(`${VALID}/${file}`));
++    const result = validateRecordSet(set);
++    assertValid(result);
++    assert.equal(result.value, set);
++    assert.equal(parseRecordSet(set), set);
++    assertValid(validateRecordSet(set.toReversed()));
++    assert.deepEqual(parseRecordSet(decodeRecordJson(JSON.stringify(set))), set);
++  });
++}
++
++test("record set: every invalid fixture has listed findings", () => {
++  assert.deepEqual(listJson(INVALID), Object.keys(findings).sort());
++});
++
++for (const [file, expected] of Object.entries(findings)) {
++  test(`record set: invalid fixture ${file} has exactly the listed findings`, () => {
++    const set = deepFreeze(readJson(`${INVALID}/${file}`));
++    const result = validateRecordSet(set);
++    assert.deepEqual(summary(result), expected);
++    assert.throws(() => parseRecordSet(set), (error) => {
++      assert.ok(error instanceof RecordValidationError);
++      assert.equal(error.contract, "RecordSet");
++      assert.deepEqual(error.errors, result.errors);
++      return true;
++    });
++    assert.equal(validateRecordSet(set.toReversed()).valid, false);
++  });
++}
++
++test("record set: one identifier cannot name subjects of two kinds", () => {
++  const [issue] = validateRecordSet(readJson(`${INVALID}/subject-of-two-kinds.json`)).errors;
++  assert.match(issue.message, /already identifies a model$/);
++  assert.equal(issue.params.id, sample("model").modelId);
++});
++
++test("record set: removing any referenced record leaves a dangling reference", () => {
++  const set = readJson(`${VALID}/related.json`);
++  const referenced = { model: 0, "model-version": 0, source: 0 };
++  set.forEach((record, index) => {
++    // Neither artifact is referenced, nor is the newer revision of the first model.
++    if (record.recordType === "artifact" || record.previousRevisionId) return;
++    const result = validateRecordSet(set.toSpliced(index, 1));
++    assert.equal(result.valid, false);
++    assert.ok(result.errors.every((issue) => issue.keyword === "dangling-reference"), JSON.stringify(result.errors));
++    referenced[record.recordType]++;
++  });
++  assert.deepEqual(referenced, { model: 2, "model-version": 2, source: 1 });
++});
++
++test("record set: equal names, labels and fingerprints never merge identities", () => {
++  const set = readJson(`${VALID}/related.json`);
++  const parsed = parseRecordSet(set);
++  assert.equal(parsed.length, set.length);
++  const of = (kind) => parsed.filter((record) => record.recordType === kind);
++  const [first, second] = of("artifact");
++  assert.deepEqual(first.fingerprints, second.fingerprints);
++  assert.notEqual(first.artifactId, second.artifactId);
++  assert.equal(new Set(of("model-version").map((record) => record.versionLabel)).size, 1);
++  assert.equal(new Set(of("model-version").map((record) => record.modelVersionId)).size, 2);
++  const named = of("model").filter((record) => record.name === "Fixture Model");
++  assert.equal(new Set(named.map((record) => record.modelId)).size, 2);
++});
++
++test("record set: membership is many to many", () => {
++  const set = parseRecordSet(readJson(`${VALID}/related.json`));
++  const artifacts = set.filter((record) => record.recordType === "artifact");
++  assert.equal(artifacts[0].modelVersionIds.length, 2);
++  assert.equal(artifacts.filter((record) => record.modelVersionIds.includes(id("model-version", 1))).length, 2);
++});
++
++test("record set: references resolve to the subject, whichever revisions are present", () => {
++  const model = sample("model");
++  const set = [sample("model-version"), revision(model, 31, 1), model, revision(model, 32, 31)];
++  assertValid(validateRecordSet(set));
++});
++
++test("record set: artifactId comparison is exact", () => {
++  const artifact = sample("artifact");
++  assertValid(validateRecordSet([
++    { ...artifact, artifactId: "a" },
++    revision(artifact, 31, 0, { artifactId: "A" }),
++    revision(artifact, 32, 0, { artifactId: "a " }),
++  ]));
++  assertIssue(validateRecordSet([{ ...artifact, artifactId: "a" }, revision(artifact, 31, 0, { artifactId: "a" })]),
++    "/1/artifactId", "duplicate-id");
++});
++
++test("record set: a branch leading into a cycle is not itself reported as a member", () => {
++  const model = sample("model");
++  const set = [revision(model, 31, 32), revision(model, 32, 33), revision(model, 33, 32)];
++  for (const order of [set, set.toReversed()]) {
++    const members = summary(validateRecordSet(order)).filter(([, keyword]) => keyword === "predecessor-cycle")
++      .map(([path]) => order[Number(path.split("/")[1])].revisionId).sort();
++    assert.deepEqual(members, [id("revision", 32), id("revision", 33)]);
++  }
++});
++
++test("record set: a revision naming itself is rejected as an invalid record", () => {
++  assertIssue(validateRecordSet([revision(sample("model"), 31, 31)]), "/0/previousRevisionId", "consistency");
++});
++
++test("record set: long histories are checked without recursion", () => {
++  const model = sample("model");
++  const length = 20_000;
++  const chain = Array.from({ length }, (_, n) => revision(model, n + 1, n));
++  assertValid(validateRecordSet(chain));
++  assertValid(validateRecordSet(chain.toReversed()));
++  chain[0].previousRevisionId = id("revision", length);
++  assert.equal(validateRecordSet(chain).errors.length, length);
++});
++
++test("record set: only a dense array of records is a set", () => {
++  for (const value of [null, undefined, {}, "[]", sample("model"), { length: 0 }]) assertIssue(validateRecordSet(value), "", "type");
++  assertIssue(validateRecordSet([sample("model"), null]), "/1", "type");
++  assertIssue(validateRecordSet(new Array(1)), "/0", "type");
++  assertIssue(validateRecordSet([[sample("model")]]), "/0", "type");
++  assertIssue(validateRecordSet([{ ...sample("model"), recordType: "manifest" }]), "/0/recordType", "enum");
++});
+diff --git a/test/support/canonical/index.mjs b/test/support/canonical/index.mjs
+new file mode 100644
+index 0000000..fb2804e
+--- /dev/null
++++ b/test/support/canonical/index.mjs
+@@ -0,0 +1,44 @@
++import assert from "node:assert/strict";
++import { readdirSync, readFileSync } from "node:fs";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++import { Ajv2020 } from "ajv/dist/2020.js";
++
++export const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
++export const readText = (relative) => readFileSync(path.join(ROOT, relative), "utf8");
++export const readJson = (relative) => JSON.parse(readText(relative));
++export const listJson = (dir) => readdirSync(path.join(ROOT, dir)).filter((name) => name.endsWith(".json")).sort();
++export const readSchema = (name) => readJson(`schemas/${name}.v1.schema.json`);
++
++/** A deterministic, well-formed identifier. */
++export const id = (kind, n) =>
++  `urn:tessera:${kind}:${String(n).padStart(8, "0")}-0000-4000-8000-${String(n).padStart(12, "0")}`;
++
++/** Fresh minimal records, so that a test may change them. */
++export const sample = (kind) => readJson(`fixtures/canonical/${kind}/valid/minimal.json`);
++
++/** Compile a published schema as an outside consumer would, without our wrapper. */
++export function compileSchema(name) {
++  const ajv = new Ajv2020({ strict: true, allErrors: true, ownProperties: true });
++  ajv.addSchema(readSchema("artifact-reference"));
++  ajv.addSchema(readSchema("record-common"));
++  return ajv.compile(readSchema(name));
++}
++
++export function deepFreeze(value) {
++  if (value !== null && typeof value === "object") {
++    for (const child of Object.values(value)) deepFreeze(child);
++    Object.freeze(value);
++  }
++  return value;
++}
++
++export function assertIssue(result, expectedPath, keyword) {
++  assert.equal(result.valid, false, `expected ${expectedPath} [${keyword}], got a valid result`);
++  assert.ok(result.errors.some((issue) => issue.path === expectedPath && issue.keyword === keyword),
++    `expected ${expectedPath} [${keyword}], got ${JSON.stringify(result.errors)}`);
++}
++
++export function assertValid(result) {
++  assert.equal(result.valid, true, JSON.stringify(result.errors));
++}
+-- 
+2.43.0
+

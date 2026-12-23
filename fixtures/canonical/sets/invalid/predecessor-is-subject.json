@@ -1,0 +1,25 @@
+[
+  {
+    "schemaVersion": "1",
+    "recordType": "artifact",
+    "artifactId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
+    "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
+    "scope": "whole-file",
+    "fingerprints": [
+      {
+        "algorithm": "sha-256",
+        "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    ],
+    "byteLength": 3,
+    "modelVersionIds": []
+  },
+  {
+    "schemaVersion": "1",
+    "recordType": "model",
+    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
+    "revisionId": "urn:tessera:revision:00000024-0000-4000-8000-000000000024",
+    "name": "Renamed Fixture Model",
+    "previousRevisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001"
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1",
+  "recordType": "model",
+  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
+  "revisionId": "urn:tessera:revision:00000011-0000-4000-8000-000000000011",
+  "previousRevisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
+  "name": "Fixture Model (renamed) α",
+  "alternativeNames": [
+    "Fixture Model"
+  ],
+  "description": "A renamed lineage keeps its modelId.",
+  "sources": [
+    {
+      "relation": "asserted-by",
+      "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001"
+    },
+    {
+      "relation": "published-at",
+      "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001"
+    }
+  ]
+}

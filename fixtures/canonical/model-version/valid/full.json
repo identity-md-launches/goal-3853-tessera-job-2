@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1",
+  "recordType": "model-version",
+  "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
+  "revisionId": "urn:tessera:revision:00000012-0000-4000-8000-000000000012",
+  "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
+  "previousRevisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
+  "versionLabel": "v1.0",
+  "description": "The label is the publisher's own.",
+  "sources": [
+    {
+      "relation": "published-at",
+      "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001"
+    }
+  ]
+}

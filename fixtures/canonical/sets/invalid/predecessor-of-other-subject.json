@@ -1,0 +1,17 @@
+[
+  {
+    "schemaVersion": "1",
+    "recordType": "model",
+    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
+    "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
+    "name": "Fixture Model"
+  },
+  {
+    "schemaVersion": "1",
+    "recordType": "model",
+    "modelId": "urn:tessera:model:00000002-0000-4000-8000-000000000002",
+    "revisionId": "urn:tessera:revision:00000021-0000-4000-8000-000000000021",
+    "name": "Fixture Model",
+    "previousRevisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001"
+  }
+]

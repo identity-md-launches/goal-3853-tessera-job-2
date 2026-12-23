@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/khaed1/Tessera/schemas/model-record.v1.schema.json",
+  "title": "Model Record v1",
+  "$comment": "After structural validation, previousRevisionId must differ from revisionId.",
+  "description": "One revision of a continuing model lineage. Names describe the model; only modelId identifies it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "recordType", "modelId", "revisionId", "name"],
+  "properties": {
+    "schemaVersion": { "const": "1" },
+    "recordType": { "const": "model" },
+    "modelId": { "$ref": "record-common.v1.schema.json#/$defs/modelId" },
+    "revisionId": { "$ref": "record-common.v1.schema.json#/$defs/revisionId" },
+    "previousRevisionId": { "$ref": "record-common.v1.schema.json#/$defs/revisionId" },
+    "name": { "$ref": "record-common.v1.schema.json#/$defs/text" },
+    "alternativeNames": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "$ref": "record-common.v1.schema.json#/$defs/text" }
+    },
+    "description": { "$ref": "record-common.v1.schema.json#/$defs/text" },
+    "sources": { "$ref": "record-common.v1.schema.json#/$defs/sources" }
+  }
+}

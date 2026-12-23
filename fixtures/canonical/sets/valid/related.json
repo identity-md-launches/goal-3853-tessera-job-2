@@ -1,0 +1,94 @@
+[
+  {
+    "schemaVersion": "1",
+    "recordType": "artifact",
+    "artifactId": "urn:tessera:fixture:abc",
+    "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
+    "scope": "whole-file",
+    "fingerprints": [
+      {
+        "algorithm": "sha-256",
+        "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    ],
+    "byteLength": 3,
+    "modelVersionIds": [
+      "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
+      "urn:tessera:model-version:00000002-0000-4000-8000-000000000002"
+    ],
+    "sources": [
+      {
+        "relation": "captured-from",
+        "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001"
+      }
+    ]
+  },
+  {
+    "schemaVersion": "1",
+    "recordType": "artifact",
+    "artifactId": "urn:tessera:fixture:abc-independent",
+    "revisionId": "urn:tessera:revision:00000023-0000-4000-8000-000000000023",
+    "scope": "whole-file",
+    "fingerprints": [
+      {
+        "algorithm": "sha-256",
+        "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    ],
+    "byteLength": 3,
+    "modelVersionIds": [
+      "urn:tessera:model-version:00000001-0000-4000-8000-000000000001"
+    ]
+  },
+  {
+    "schemaVersion": "1",
+    "recordType": "model",
+    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
+    "revisionId": "urn:tessera:revision:00000024-0000-4000-8000-000000000024",
+    "name": "Renamed Fixture Model",
+    "previousRevisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001"
+  },
+  {
+    "schemaVersion": "1",
+    "recordType": "model-version",
+    "modelVersionId": "urn:tessera:model-version:00000002-0000-4000-8000-000000000002",
+    "revisionId": "urn:tessera:revision:00000022-0000-4000-8000-000000000022",
+    "modelId": "urn:tessera:model:00000002-0000-4000-8000-000000000002",
+    "versionLabel": "v1.0"
+  },
+  {
+    "schemaVersion": "1",
+    "recordType": "model-version",
+    "modelVersionId": "urn:tessera:model-version:00000001-0000-4000-8000-000000000001",
+    "revisionId": "urn:tessera:revision:00000002-0000-4000-8000-000000000002",
+    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
+    "versionLabel": "v1.0",
+    "sources": [
+      {
+        "relation": "published-at",
+        "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001"
+      }
+    ]
+  },
+  {
+    "schemaVersion": "1",
+    "recordType": "model",
+    "modelId": "urn:tessera:model:00000002-0000-4000-8000-000000000002",
+    "revisionId": "urn:tessera:revision:00000021-0000-4000-8000-000000000021",
+    "name": "Fixture Model"
+  },
+  {
+    "schemaVersion": "1",
+    "recordType": "model",
+    "modelId": "urn:tessera:model:00000001-0000-4000-8000-000000000001",
+    "revisionId": "urn:tessera:revision:00000001-0000-4000-8000-000000000001",
+    "name": "Fixture Model"
+  },
+  {
+    "schemaVersion": "1",
+    "recordType": "source",
+    "sourceId": "urn:tessera:source:00000001-0000-4000-8000-000000000001",
+    "revisionId": "urn:tessera:revision:00000004-0000-4000-8000-000000000004",
+    "sourceType": "unknown"
+  }
+]

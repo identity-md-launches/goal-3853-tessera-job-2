@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1",
+  "recordType": "artifact",
+  "artifactId": "urn:tessera:fixture:empty",
+  "revisionId": "urn:tessera:revision:00000003-0000-4000-8000-000000000003",
+  "scope": "whole-file",
+  "fingerprints": [
+    {
+      "algorithm": "sha-256",
+      "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "byteLength": 0,
+  "modelVersionIds": []
+}

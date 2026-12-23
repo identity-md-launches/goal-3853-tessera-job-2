@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/khaed1/Tessera/schemas/source-record.v1.schema.json",
+  "title": "Source Record v1",
+  "$comment": "After structural validation, previousRevisionId must differ from revisionId.",
+  "description": "One revision of the record for an origin or channel. It asserts neither a verified real-world identity nor trust.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "recordType", "sourceId", "revisionId", "sourceType"],
+  "properties": {
+    "schemaVersion": { "const": "1" },
+    "recordType": { "const": "source" },
+    "sourceId": { "$ref": "record-common.v1.schema.json#/$defs/sourceId" },
+    "revisionId": { "$ref": "record-common.v1.schema.json#/$defs/revisionId" },
+    "previousRevisionId": { "$ref": "record-common.v1.schema.json#/$defs/revisionId" },
+    "sourceType": {
+      "enum": ["person", "organization", "publisher-account", "repository", "website", "device", "operator", "software-tool", "dataset", "external-service", "evidence-record", "unknown"]
+    },
+    "name": {
+      "$ref": "record-common.v1.schema.json#/$defs/text",
+      "description": "Asserted name or pseudonym. Omit it for an anonymous source."
+    },
+    "description": { "$ref": "record-common.v1.schema.json#/$defs/text" },
+    "location": {
+      "$ref": "record-common.v1.schema.json#/$defs/text",
+      "description": "Opaque location or channel. It is never resolved and must not contain credentials."
+    }
+  }
+}
